@@ -36,7 +36,9 @@ export function loadConfig(env = process.env) {
 export function configProblems(cfg) {
   const out = [];
   if (cfg.production && cfg.otp.provider === "console") out.push("OTP_PROVIDER=console tidak berlaku di produksi: login WhatsApp dimatikan sampai Fonnte/Twilio diisi.");
-  else if (cfg.otp.provider && !cfg.otp.enabled) out.push(`OTP_PROVIDER=${cfg.otp.provider} belum lengkap: login WhatsApp dimatikan.`);
+  else if (cfg.otp.provider && !cfg.otp.enabled) out.push(["fonnte", "twilio"].includes(cfg.otp.provider)
+    ? `OTP_PROVIDER=${cfg.otp.provider} belum lengkap (token/kredensial kosong): login WhatsApp dimatikan.`
+    : "OTP_PROVIDER harus berisi fonnte atau twilio (token disimpan di FONNTE_TOKEN): login WhatsApp dimatikan.");
   else if (!cfg.otp.provider) out.push("OTP_PROVIDER kosong: login WhatsApp dimatikan.");
   if (!cfg.google.enabled) out.push("GOOGLE_CLIENT_ID/SECRET kosong: login Google dimatikan.");
   if (!cfg.push) out.push("VAPID_* kosong: notifikasi push browser dimatikan.");
