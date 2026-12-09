@@ -1,0 +1,70 @@
+import express from "express";
+import { fileURLToPath } from "node:url";
+import { HttpError, rateLimiter, sha256 } from "./util.js";
+import { loadRestriction } from "./model.js";
+import { makeNotifier } from "./notify.js";
+import { makeOtp } from "./otp.js";
+import authRoutes, { readCookies } from "./routes-auth.js";
+import contentRoutes from "./routes-content.js";
+import socialRoutes from "./routes-social.js";
+import modRoutes from "./routes-mod.js";
+
+const PUBLIC_DIR = fileURLToPath(new URL("../../public", import.meta.url));
+
+export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
+  const app = express();
+  app.disable("x-powered-by");
+  if (cfg.trustProxy) app.set("trust proxy", 1);
+  const ctx = { s, cfg, fetchFn, log, allow: rateLimiter(), notify: makeNotifier(s, cfg, { fetchFn, log }), otp: makeOtp(s, cfg, { fetchFn, log }) };
+  app.locals.ctx = ctx;
+
+  app.use((req, res, next) => {
+    res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "DENY" });
+    if (cfg.secureCookies) res.set("Strict-Transport-Security", "max-age=15552000");
+    next();
+  });
+
+  // Konfigurasi untuk browser dibuat dari .env (menggantikan public/config.js mode demo)
+  app.get("/healthz", async (req, res) => {
+    try { await s.db.command({ ping: 1 }); res.json({ ok: true }); } catch { res.status(503).json({ ok: false }); }
+  });
+  app.get("/config.js", (req, res) => {
+    const c = { API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
+    res.type("application/javascript").set("Cache-Control", "no-cache").send(`window.TERMUL_CONFIG = ${JSON.stringify(c)};\n`);
+  });
+
+  const api = express.Router();
+  api.use(express.json({ limit: "32kb", type: "application/json" }));
+  // sesi dari cookie httpOnly
+  api.use(async (req, _res, next) => {
+    req.user = null;
+    const token = readCookies(req).termul_sid;
+    if (token) {
+      const sess = await s.sessions.findOne({ token_hash: sha256(token), expires_at: { $gt: new Date() } });
+      const u = sess && await s.users.findOne({ _id: sess.user_id });
+      if (u) { u.restriction = await loadRestriction(s, u._id); req.user = u; req.session = sess; }
+    }
+    next();
+  });
+  // CSRF: setiap perubahan wajib membawa header khusus yang tidak bisa dikirim form/situs lain tanpa izin CORS
+  api.use((req, _res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD" && req.get("x-termul") !== "1") throw new HttpError(403, "Permintaan ditolak.");
+    next();
+  });
+  authRoutes(api, ctx);
+  contentRoutes(api, ctx);
+  socialRoutes(api, ctx);
+  modRoutes(api, ctx);
+  api.use((req) => { throw new HttpError(404, "Alamat API tidak dikenal."); });
+  api.use((err, req, res, _next) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Data tidak valid." });
+    if (err.type === "entity.too.large") return res.status(413).json({ error: "Data terlalu besar." });
+    log.error(err);
+    res.status(500).json({ error: "Server sedang bermasalah. Coba lagi sebentar." });
+  });
+  app.use("/api", api);
+
+  app.use(express.static(PUBLIC_DIR, { index: "index.html", extensions: ["html"], setHeaders: (res, path) => { if (/\.(js|css|html|webmanifest)$/.test(path)) res.set("Cache-Control", "no-cache"); } }));
+  return app;
+}

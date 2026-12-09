@@ -1,0 +1,94 @@
+import { randomToken, sha256, safeEqual, fail } from "./util.js";
+import { meOut } from "./model.js";
+import { normPhone } from "./otp.js";
+
+const SESSION_DAYS = 60;
+
+export function cookieHeader(cfg, name, value, { maxAge, path = "/" } = {}) {
+  return [`${name}=${value}`, `Path=${path}`, "HttpOnly", "SameSite=Lax", maxAge != null ? `Max-Age=${maxAge}` : "", cfg.secureCookies ? "Secure" : ""].filter(Boolean).join("; ");
+}
+export function readCookies(req) {
+  const out = {};
+  for (const part of String(req.get("cookie") || "").split(";")) {
+    const i = part.indexOf("="); if (i < 0) continue;
+    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
+  async function startSession(req, res, userId) {
+    const token = randomToken();
+    await s.sessions.insertOne({ token_hash: sha256(token), user_id: userId, created_at: new Date(), expires_at: new Date(Date.now() + SESSION_DAYS * 864e5), user_agent: String(req.get("user-agent") || "").slice(0, 200) });
+    res.append("Set-Cookie", cookieHeader(cfg, "termul_sid", token, { maxAge: SESSION_DAYS * 86400 }));
+  }
+
+  r.get("/auth/me", (req, res) => res.json({ user: req.user ? meOut(req.user) : null }));
+
+  r.post("/auth/logout", async (req, res) => {
+    if (req.session) await s.sessions.deleteOne({ _id: req.session._id });
+    res.append("Set-Cookie", cookieHeader(cfg, "termul_sid", "", { maxAge: 0 }));
+    res.status(204).end();
+  });
+
+  /* ---------- OTP WhatsApp ---------- */
+  r.post("/auth/otp/send", async (req, res) => {
+    const phone = normPhone(req.body?.phone);
+    if (!phone) fail(400, "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.");
+    if (!allow(`otp-ip:${req.ip}`, 20, 3600e3)) fail(429, "Terlalu banyak permintaan kode dari jaringan ini. Coba lagi nanti.");
+    res.json(await otp.send(phone));
+  });
+  r.post("/auth/otp/verify", async (req, res) => {
+    const phone = normPhone(req.body?.phone);
+    if (!phone) fail(400, "Nomor WhatsApp tidak valid.");
+    if (!allow(`otpv-ip:${req.ip}`, 60, 3600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+    await otp.verify(phone, String(req.body?.code || ""));
+    const u = await s.users.findOneAndUpdate(
+      { phone },
+      { $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, role: "anggota", created_at: new Date() } },
+      { upsert: true, returnDocument: "after" },
+    );
+    await startSession(req, res, u._id);
+    res.json({ user: meOut(u) });
+  });
+
+  /* ---------- Google (OAuth 2.0 authorization code) ---------- */
+  const redirectUri = `${cfg.publicUrl}/api/auth/google/callback`;
+  r.get("/auth/google", (req, res) => {
+    if (!cfg.google.enabled) return res.redirect(302, "/?masuk=gagal");
+    const state = randomToken(18);
+    res.append("Set-Cookie", cookieHeader(cfg, "termul_gstate", state, { maxAge: 600, path: "/api/auth/google" }));
+    const q = new URLSearchParams({ client_id: cfg.google.clientId, redirect_uri: redirectUri, response_type: "code", scope: "openid email profile", state, prompt: "select_account" });
+    res.redirect(302, `${cfg.google.authUrl}?${q}`);
+  });
+  r.get("/auth/google/callback", async (req, res) => {
+    const back = (ok) => res.redirect(302, ok ? "/" : "/?masuk=gagal");
+    res.append("Set-Cookie", cookieHeader(cfg, "termul_gstate", "", { maxAge: 0, path: "/api/auth/google" }));
+    const state = readCookies(req).termul_gstate;
+    if (!cfg.google.enabled || !req.query.code || !state || !safeEqual(state, String(req.query.state || ""))) return back(false);
+    try {
+      const tr = await fetchFn(cfg.google.tokenUrl, {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code: String(req.query.code), client_id: cfg.google.clientId, client_secret: cfg.google.clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
+      });
+      const tok = await tr.json();
+      if (!tr.ok || !tok.id_token) throw new Error("token: " + (tok.error || tr.status));
+      // id_token diterima langsung dari Google lewat TLS, jadi isinya bisa dipercaya (OpenID Connect Core 3.1.3.7)
+      const claims = JSON.parse(Buffer.from(tok.id_token.split(".")[1], "base64url").toString());
+      if (!["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== cfg.google.clientId || claims.exp * 1000 < Date.now() || !claims.sub) throw new Error("klaim tidak valid");
+      const u = await s.users.findOneAndUpdate(
+        { google_sub: claims.sub },
+        {
+          $setOnInsert: { google_sub: claims.sub, provider: "google", name: String(claims.name || "").slice(0, 40), city: "", bio: "", role: "anggota", created_at: new Date() },
+          $set: { email: claims.email_verified ? String(claims.email).toLowerCase() : null, avatar_url: claims.picture || null },
+        },
+        { upsert: true, returnDocument: "after" },
+      );
+      await startSession(req, res, u._id);
+      back(true);
+    } catch (err) {
+      console.error("login google gagal:", err.message);
+      back(false);
+    }
+  });
+}

@@ -1,0 +1,11 @@
+{
+  "name": "termul",
+  "private": true,
+  "description": "Termul: situs komunitas (public/) + server Node.js + MongoDB (server/)",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "postinstall": "npm --prefix server ci --omit=dev",
+    "start": "node server/src/server.js",
+    "test": "npm --prefix server test"
+  }
+}

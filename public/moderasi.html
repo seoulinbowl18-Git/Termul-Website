@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel moderator — Termul</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1B2A6B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="moderasi.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cg fill='%23C8102E' fill-opacity='.85'%3E%3Crect x='0' width='8' height='32'/%3E%3Crect x='16' width='8' height='32'/%3E%3C/g%3E%3Cg fill='%231B2A6B' fill-opacity='.75'%3E%3Crect y='0' width='32' height='8'/%3E%3Crect y='16' width='32' height='8'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body class="mod">
+  <a class="skip" href="#cases">Langsung ke antrean</a>
+
+  <header class="topbar">
+    <div class="topbar__inner mod__top">
+      <a class="brand" href="./" aria-label="Termul, kembali ke feed">
+        <span class="brand__stamp" aria-hidden="true"></span>
+        <span class="brand__word">Termul</span>
+      </a>
+      <h1 class="mod__title">Panel moderator</h1>
+      <div class="topbar__actions" id="modWho"></div>
+    </div>
+    <div class="selvedge" aria-hidden="true"></div>
+  </header>
+
+  <div class="mod__shell" id="modShell" hidden>
+    <aside class="mod__side" aria-label="Pilihan tampilan">
+      <nav class="mod__views" role="tablist" aria-label="Tampilan">
+        <button role="tab" class="mod__view is-active" aria-selected="true" data-mview="queue">
+          <span>Menunggu<span class="mod__long"> keputusan</span></span> <span class="mod__count" id="qCount">0</span>
+        </button>
+        <button role="tab" class="mod__view" aria-selected="false" data-mview="accounts">
+          <span>Akun<span class="mod__long"> dibatasi</span></span> <span class="mod__count mod__count--quiet" id="aCount">0</span>
+        </button>
+        <button role="tab" class="mod__view" aria-selected="false" data-mview="history"><span>Riwayat<span class="mod__long"> keputusan</span></span></button>
+      </nav>
+
+      <div class="mod__filter" id="typeFilter" role="radiogroup" aria-label="Jenis konten">
+        <button role="radio" aria-checked="true" class="is-active" data-type="all">Semua</button>
+        <button role="radio" aria-checked="false" data-type="post">Kiriman</button>
+        <button role="radio" aria-checked="false" data-type="comment">Komentar</button>
+      </div>
+
+      <section class="mod__guide">
+        <h2>Pedoman memutuskan</h2>
+        <dl>
+          <dt>Hapus dari feed</dt>
+          <dd>Melanggar aturan posko: hoaks yang bisa dibuktikan keliru, SARA, serangan pribadi, data pribadi, penipuan, atau konten tidak pantas.</dd>
+          <dt>Tolak laporan</dt>
+          <dd>Beda pendapat, kritik yang santun, atau laporan yang tidak sesuai isi. Konten tetap tampil.</dd>
+          <dt>Bisukan akun</dt>
+          <dd>Pelanggaran pertama yang jelas, atau beberapa kiriman bermasalah dalam waktu dekat. Mulai dari 1 sampai 7 hari.</dd>
+          <dt>Blokir akun</dt>
+          <dd>Penipuan, akun palsu, atau pelanggaran berulang setelah dibisukan. Semua kontennya hilang dari feed.</dd>
+        </dl>
+        <p>Ragu? Buka konteksnya di feed dulu. Konten yang dihapus masih tersimpan dan bisa dipulihkan admin.</p>
+      </section>
+    </aside>
+
+    <main class="mod__main" id="cases" tabindex="-1" aria-live="polite"></main>
+  </div>
+
+  <section class="gate" id="gate" hidden></section>
+
+  <dialog class="sheet sheet--restrict" id="restrictDialog" aria-labelledby="restrictTitle">
+    <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
+    <form id="restrictForm" novalidate>
+      <h2 class="sheet__title" id="restrictTitle">Batasi akun</h2>
+      <p class="restrict__who" id="restrictWho"></p>
+      <fieldset class="reasons">
+        <legend class="field__label">Jenis pembatasan</legend>
+        <label class="reason"><input type="radio" name="kind" value="dibisukan" checked>
+          <span class="reason__box"><span class="reason__label">Bisukan sementara</span>
+          <span class="reason__hint">Tidak bisa posting dan berkomentar. Masih bisa membaca, mendukung, dan membagikan.</span></span></label>
+        <div class="days" id="daysWrap">
+          <span class="field__label">Lama</span>
+          <div class="days__opts" role="radiogroup" aria-label="Lama bisukan">
+            <label><input type="radio" name="days" value="1"><span>1 hari</span></label>
+            <label><input type="radio" name="days" value="3"><span>3 hari</span></label>
+            <label><input type="radio" name="days" value="7" checked><span>7 hari</span></label>
+            <label><input type="radio" name="days" value="30"><span>30 hari</span></label>
+          </div>
+        </div>
+        <label class="reason"><input type="radio" name="kind" value="diblokir">
+          <span class="reason__box"><span class="reason__label">Blokir sampai dipulihkan</span>
+          <span class="reason__hint">Tidak bisa berinteraksi sama sekali. Semua kiriman dan komentarnya hilang dari feed.</span></span></label>
+      </fieldset>
+      <label class="field"><span class="field__label">Alasan</span>
+        <textarea id="restrictReason" class="note" rows="2" maxlength="500" placeholder="Misal: Tiga kali membagikan tautan penipuan"></textarea>
+      </label>
+      <p class="report__fine">Alasan ini dikirim ke pemilik akun lewat notifikasi dan tercatat di riwayat. Tulis dengan jelas dan sopan.</p>
+      <button class="btn btn--primary btn--block" id="restrictSend">Bisukan 7 hari</button>
+      <p class="auth__err" id="restrictErr" role="alert"></p>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="moderasi.js"></script>
+</body>
+</html>

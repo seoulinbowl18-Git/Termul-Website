@@ -1,0 +1,19 @@
+{
+  "name": "termul-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Server Termul: API + MongoDB + penyaji situs",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "moderator": "node src/admin.js moderator",
+    "vapid": "node src/admin.js vapid",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^6.16.0"
+  }
+}
