@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'Tidak ada yang perlu dipasang: Vercel hanya menyajikan public/'",
+  "buildCommand": "echo 'Tanpa build'",
+  "outputDirectory": "public",
+  "routes": [
+    {
+      "src": "/(api/.*|config\\.js|healthz)",
+      "dest": "https://web-production-a86ed641.up.railway.app/$1",
+      "transforms": [
+        { "type": "request.headers", "op": "set", "target": { "key": "x-origin-secret" }, "args": "$ORIGIN_SECRET", "env": ["ORIGIN_SECRET"] },
+        { "type": "request.headers", "op": "set", "target": { "key": "x-termul-origin" }, "args": "$TERMUL_ORIGIN", "env": ["TERMUL_ORIGIN"] }
+      ]
+    },
+    { "handle": "filesystem" }
+  ]
+}

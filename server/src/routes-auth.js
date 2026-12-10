@@ -35,13 +35,13 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
   r.post("/auth/otp/send", async (req, res) => {
     const phone = normPhone(req.body?.phone);
     if (!phone) fail(400, "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.");
-    if (!allow(`otp-ip:${req.ip}`, 20, 3600e3)) fail(429, "Terlalu banyak permintaan kode dari jaringan ini. Coba lagi nanti.");
+    if (!allow(`otp-ip:${req.clientIp}`, 20, 3600e3)) fail(429, "Terlalu banyak permintaan kode dari jaringan ini. Coba lagi nanti.");
     res.json(await otp.send(phone));
   });
   r.post("/auth/otp/verify", async (req, res) => {
     const phone = normPhone(req.body?.phone);
     if (!phone) fail(400, "Nomor WhatsApp tidak valid.");
-    if (!allow(`otpv-ip:${req.ip}`, 60, 3600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+    if (!allow(`otpv-ip:${req.clientIp}`, 60, 3600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
     await otp.verify(phone, String(req.body?.code || ""));
     const u = await s.users.findOneAndUpdate(
       { phone },
@@ -53,12 +53,12 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
   });
 
   /* ---------- Google (OAuth 2.0 authorization code) ---------- */
-  const redirectUri = `${cfg.publicUrl}/api/auth/google/callback`;
+  const redirectUri = (req) => `${req.publicUrl}/api/auth/google/callback`;
   r.get("/auth/google", (req, res) => {
     if (!cfg.google.enabled) return res.redirect(302, "/?masuk=gagal");
     const state = randomToken(18);
     res.append("Set-Cookie", cookieHeader(cfg, "termul_gstate", state, { maxAge: 600, path: "/api/auth/google" }));
-    const q = new URLSearchParams({ client_id: cfg.google.clientId, redirect_uri: redirectUri, response_type: "code", scope: "openid email profile", state, prompt: "select_account" });
+    const q = new URLSearchParams({ client_id: cfg.google.clientId, redirect_uri: redirectUri(req), response_type: "code", scope: "openid email profile", state, prompt: "select_account" });
     res.redirect(302, `${cfg.google.authUrl}?${q}`);
   });
   r.get("/auth/google/callback", async (req, res) => {
@@ -69,7 +69,7 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
     try {
       const tr = await fetchFn(cfg.google.tokenUrl, {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ code: String(req.query.code), client_id: cfg.google.clientId, client_secret: cfg.google.clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
+        body: new URLSearchParams({ code: String(req.query.code), client_id: cfg.google.clientId, client_secret: cfg.google.clientSecret, redirect_uri: redirectUri(req), grant_type: "authorization_code" }),
       });
       const tok = await tr.json();
       if (!tr.ok || !tok.id_token) throw new Error("token: " + (tok.error || tr.status));

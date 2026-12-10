@@ -1,6 +1,6 @@
 import express from "express";
 import { fileURLToPath } from "node:url";
-import { HttpError, rateLimiter, sha256 } from "./util.js";
+import { HttpError, rateLimiter, sha256, safeEqual } from "./util.js";
 import { loadRestriction } from "./model.js";
 import { makeNotifier } from "./notify.js";
 import { makeOtp } from "./otp.js";
@@ -18,6 +18,19 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   const ctx = { s, cfg, fetchFn, log, allow: rateLimiter(), notify: makeNotifier(s, cfg, { fetchFn, log }), otp: makeOtp(s, cfg, { fetchFn, log }) };
   app.locals.ctx = ctx;
 
+  // Lewat proxy Vercel: ambil IP asli pengunjung dan alamat situs yang dipakai, hanya jika header rahasianya cocok
+  app.use((req, _res, next) => {
+    req.clientIp = req.ip;
+    req.publicUrl = cfg.publicUrl;
+    const secret = req.get("x-origin-secret");
+    if (cfg.originSecret && secret && safeEqual(secret, cfg.originSecret)) {
+      const ip = (req.get("x-real-ip") || req.get("x-vercel-forwarded-for") || req.get("x-forwarded-for") || "").split(",")[0].trim();
+      if (ip) req.clientIp = ip;
+      const origin = (req.get("x-termul-origin") || "").replace(/\/+$/, "");
+      if (cfg.extraOrigins.includes(origin)) req.publicUrl = origin;
+    }
+    next();
+  });
   app.use((req, res, next) => {
     res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Frame-Options": "DENY" });
     if (cfg.secureCookies) res.set("Strict-Transport-Security", "max-age=15552000");
@@ -35,6 +48,7 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
 
   const api = express.Router();
   api.use(express.json({ limit: "32kb", type: "application/json" }));
+  api.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); }); // jangan sampai di-cache CDN
   // sesi dari cookie httpOnly
   api.use(async (req, _res, next) => {
     req.user = null;

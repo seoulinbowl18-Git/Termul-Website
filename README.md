@@ -70,6 +70,10 @@ Server menyajikan situs (`public/`) dan API (`/api`) sekaligus dari satu alamat.
 
 **7. Hosting.** Pilih yang menjalankan Node.js:
 - **Railway:** buat project dari repo GitHub ini. Railway membaca `package.json` di akar repo: `npm install` sekaligus memasang dependensi `server/`, lalu `npm start`. Jangan isi *Root Directory* (folder `public/` dan `server/` harus ikut dua-duanya). Isi variabel dari `.env` di tab **Variables**, set healthcheck ke `/healthz`, lalu **Generate Domain**.
+- **Vercel (opsional, sebagai pintu depan):** Vercel tidak bisa menjalankan server yang terus menyala, jadi Vercel hanya menyajikan `public/` dan meneruskan `/api`, `/config.js`, dan `/healthz` ke server Railway (lihat `vercel.json`). Data dan login tetap satu dengan Railway. Pengaturannya:
+  - Di Vercel: env `ORIGIN_SECRET` (acak, panjang) dan `TERMUL_ORIGIN` (alamat situs Vercel, misalnya `https://termul.vercel.app`).
+  - Di Railway: `ORIGIN_SECRET` dengan nilai yang sama, dan `EXTRA_PUBLIC_URLS` berisi alamat Vercel tadi. Tanpa ini, batas kode OTP per jaringan akan menghitung semua pengunjung Vercel sebagai satu orang.
+  - Login Google lewat Vercel: tambahkan juga `<alamat Vercel>/api/auth/google/callback` di Authorized redirect URI.
 - **Render:** sama, build `npm install`, start `npm start`.
 - **VPS** (misalnya di Indonesia): jalankan dengan `pm2 start server/src/server.js --name termul`, lalu pasang Nginx + Let's Encrypt di depannya.
 

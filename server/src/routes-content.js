@@ -33,7 +33,7 @@ export default function contentRoutes(r, { s, cfg, notify, allow }) {
     if (!canSee(p, req.user, await bannedIds(s))) fail(404, "Kiriman ini sudah tidak tersedia.");
     return p;
   }
-  const limited = (req, kind, max, ms) => { if (!allow(`${kind}:${req.user?._id || req.ip}`, max, ms)) fail(429, "Pelan-pelan dulu. Coba lagi beberapa menit lagi."); };
+  const limited = (req, kind, max, ms) => { if (!allow(`${kind}:${req.user?._id || req.clientIp}`, max, ms)) fail(429, "Pelan-pelan dulu. Coba lagi beberapa menit lagi."); };
 
   /* ---------- kiriman ---------- */
   r.get("/posts", async (req, res) => {
@@ -152,7 +152,7 @@ export default function contentRoutes(r, { s, cfg, notify, allow }) {
   });
   r.post("/posts/:id/share", async (req, res) => {
     const p = await visiblePost(req, req.params.id);
-    if (allow(`share:${req.ip}:${p._id}`, 3, 3600e3)) await s.posts.updateOne({ _id: p._id }, { $inc: { share_count: 1 } });
+    if (allow(`share:${req.clientIp}:${p._id}`, 3, 3600e3)) await s.posts.updateOne({ _id: p._id }, { $inc: { share_count: 1 } });
     res.status(204).end();
   });
 

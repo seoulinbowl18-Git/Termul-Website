@@ -34,6 +34,7 @@ before(async () => {
     MONGODB_URI: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017", MONGODB_DB: "termul_test_" + crypto.randomBytes(4).toString("hex"),
     OTP_PROVIDER: "console", PUBLIC_URL: "http://localhost", GOOGLE_CLIENT_ID: "gid", GOOGLE_CLIENT_SECRET: "gsecret",
     GOOGLE_TOKEN_URL: "https://google.test/token", VAPID_PUBLIC_KEY: vapid.pub, VAPID_PRIVATE_KEY: vapid.priv,
+    ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/",
   });
   s = await connect(cfg);
   const quiet = { info() {}, error() {}, warn() {} };
@@ -303,4 +304,20 @@ test("hapus kiriman beserta media, komentar, dan dukungan; keluar", async () => 
   assert.equal(await s.likes.countDocuments({ post_id: postImg.id }), 0);
   assert.equal((await A.call("POST", "/api/auth/logout")).status, 204);
   assert.equal((await A.call("GET", "/api/auth/me")).body.user, null);
+});
+
+test("lewat proxy Vercel: header rahasia menentukan alamat redirect Google dan IP", async () => {
+  const c = client();
+  const ru = async (h) => new URL((await c.call("GET", "/api/auth/google", undefined, h)).headers.get("location")).searchParams.get("redirect_uri");
+  assert.equal(await ru({ "x-origin-secret": "rahasia-tes", "x-termul-origin": "https://termul.vercel.app" }), "https://termul.vercel.app/api/auth/google/callback");
+  assert.equal(await ru({ "x-origin-secret": "salah", "x-termul-origin": "https://termul.vercel.app" }), "http://localhost/api/auth/google/callback", "rahasia salah diabaikan");
+  assert.equal(await ru({ "x-origin-secret": "rahasia-tes", "x-termul-origin": "https://jahat.example" }), "http://localhost/api/auth/google/callback", "origin di luar daftar diabaikan");
+  assert.equal((await c.call("GET", "/api/posts")).headers.get("cache-control"), "no-store");
+  // batas OTP per IP dihitung per pengunjung asli, bukan per IP Vercel
+  for (let i = 0; i < 21; i++) {
+    const r = await c.call("POST", "/api/auth/otp/send", { phone: `0813000${String(i).padStart(4, "0")}` }, { "x-origin-secret": "rahasia-tes", "x-real-ip": "10.0.0.1" });
+    assert.equal(r.status, i < 20 ? 200 : 429);
+  }
+  const other = await c.call("POST", "/api/auth/otp/send", { phone: "081300009999" }, { "x-origin-secret": "rahasia-tes", "x-real-ip": "10.0.0.2" });
+  assert.equal(other.status, 200, "pengunjung lain tidak ikut terblokir");
 });

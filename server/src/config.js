@@ -25,6 +25,9 @@ export function loadConfig(env = process.env) {
       fonnteToken: env.FONNTE_TOKEN || "",
       twilio: { sid: env.TWILIO_ACCOUNT_SID || "", token: env.TWILIO_AUTH_TOKEN || "", verifySid: env.TWILIO_VERIFY_SID || "" },
     },
+    // Vercel (atau CDN lain) di depan server: header rahasia membuktikan permintaan datang lewat proxy itu
+    originSecret: env.ORIGIN_SECRET || "",
+    extraOrigins: (env.EXTRA_PUBLIC_URLS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean),
     vapid: { publicKey: env.VAPID_PUBLIC_KEY || "", privateKey: env.VAPID_PRIVATE_KEY || "", subject: env.VAPID_SUBJECT || "mailto:admin@example.com" },
   };
   cfg.google.enabled = Boolean(cfg.google.clientId && cfg.google.clientSecret);
