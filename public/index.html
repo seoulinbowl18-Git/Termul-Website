@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Termul — Posko kumpul pendukung Jokowi</title>
   <meta name="description" content="Termul: ruang kumpul pendukung setia Jokowi. Posting cerita, foto, dan video, dukung kiriman sesama, lalu bagikan.">
-  <meta name="theme-color" content="#1B2A6B">
+  <meta name="theme-color" content="#FF6A13">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Termul">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@400..900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cg fill='%23C8102E' fill-opacity='.85'%3E%3Crect x='0' width='8' height='32'/%3E%3Crect x='16' width='8' height='32'/%3E%3C/g%3E%3Cg fill='%231B2A6B' fill-opacity='.75'%3E%3Crect y='0' width='32' height='8'/%3E%3Crect y='16' width='32' height='8'/%3E%3C/g%3E%3C/svg%3E">
 </head>
@@ -43,11 +43,27 @@
   </header>
 
   <section class="hero" id="hero" hidden>
-    <div class="hero__inner">
-      <h1 class="hero__word" aria-label="Termul">
-        <span class="hero__plaid">TERMUL</span>
-      </h1>
+    <div class="hero__dots" aria-hidden="true"></div>
+    <div class="hero__kite" aria-hidden="true"><div class="bob" style="--dur:3.4s;--tilt:-6deg">
+      <svg viewBox="0 0 120 170">
+        <path d="M60 4 L104 50 L60 112 L16 50 Z" fill="#C8102E" fill-opacity=".85"/>
+        <path d="M60 4 L104 50 L60 50 Z" fill="#1B2A6B" fill-opacity=".8"/>
+        <path d="M16 50 L60 50 L60 112 Z" fill="#1B2A6B" fill-opacity=".8"/>
+        <path d="M60 50 L104 50 L60 112 Z" fill="#FFFDF9"/>
+        <path d="M60 4 L104 50 L60 112 L16 50 Z M60 4 V112 M16 50 H104" fill="none" stroke="#141217" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M60 112 C 52 128, 70 138, 60 152 S 66 166, 58 170" fill="none" stroke="#141217" stroke-width="3" stroke-linecap="round"/>
+        <path d="M52 126 L60 131 L52 136 Z M68 126 L60 131 L68 136 Z" fill="#FFE15A" stroke="#141217" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M50 150 L58 154 L50 158 Z M66 150 L58 154 L66 158 Z" fill="#FF9CC5" stroke="#141217" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+    </div></div>
+
+    <div class="hero__grid">
       <div class="hero__copy">
+        <h1 class="hero__title" aria-label="Cerita. Dukung. Sebarkan.">
+          <span class="hero__line" aria-hidden="true"><span style="--i:0">Cerita.</span></span>
+          <span class="hero__line" aria-hidden="true"><span style="--i:1"><mark></mark>Dukung.</span></span>
+          <span class="hero__line" aria-hidden="true"><span style="--i:2">Sebarkan.</span></span>
+        </h1>
         <p class="hero__lede">Posko kumpul pendukung setia Jokowi. Yang selama ini diam, sekarang ikut bersuara.</p>
         <p class="hero__sub">Ceritakan kerja baik di sekitarmu, unggah foto dan video kegiatan, dukung kiriman sesama, lalu sebarkan ke grup WhatsApp keluarga.</p>
         <div class="hero__cta">
@@ -60,36 +76,48 @@
             Masuk lewat WhatsApp
           </button>
         </div>
+        <p class="hero__proof" id="heroProof" hidden><span class="hero__avas" id="heroAvas" aria-hidden="true"></span><span id="heroProofText"></span></p>
         <p class="hero__fine">Komunitas relawan independen. Bukan situs resmi Joko Widodo atau partai mana pun.</p>
       </div>
-    </div>
-    <div class="orbit" aria-hidden="true">
-      <div class="orbit__stage">
-        <svg class="orbit__lines" viewBox="0 0 1100 470">
-          <path class="orbit__line" style="--len:250" d="M150 262C150 330 200 380 300 392"/>
-          <path class="orbit__line" style="--len:250" d="M950 342C950 392 910 420 800 428"/>
-          <path class="orbit__pulse" d="M150 262C150 330 200 380 300 392"/>
-          <path class="orbit__pulse orbit__pulse--r" d="M950 342C950 392 910 420 800 428"/>
-        </svg>
-        <div class="orbit__scene"><div class="orbit__world">
-          <div class="orbit__emblem"><span>Posko<br>Termul</span></div>
-          <div class="orbit__ring"><div class="orbit__tilt"><div class="orbit__path"></div><div class="orbit__spin"></div></div></div>
+
+      <div class="hero__stage" id="heroStage" aria-hidden="true">
+        <div class="holo-wrap"><div class="bob" style="--dur:5s;--tilt:1deg">
+          <div class="holo">
+            <div class="holo__shadow"></div>
+            <div class="holo__card">
+              <div class="holo__tex"></div>
+              <div class="holo__foil"></div>
+              <div class="holo__glare"></div>
+              <div class="holo__print">
+                <div class="holo__top"><span class="holo__word">termul</span><span class="holo__stamp"></span></div>
+                <div class="holo__bottom">
+                  <div><p class="holo__kind">KARTU ANGGOTA</p><p class="holo__name">POSKO SE-NUSANTARA</p></div>
+                  <p class="holo__tag">RELAWAN</p>
+                </div>
+              </div>
+              <div class="holo__ring"></div>
+            </div>
+          </div>
         </div></div>
-        <div class="orbit__card orbit__card--l"><div class="orbit__float">
-          <span class="orbit__wave"><b></b><b></b><b></b><b></b><b></b></span>
-          <p class="orbit__title">Yang diam,<br>ikut bersuara.</p>
-          <p class="orbit__text">Ceritakan kerja baik di sekitarmu.</p>
+
+        <div class="hero__st hero__st--note" data-depth="-1"><div class="sticker">
+          <span class="hero__st-ico"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7"/></svg></span>
+          <span><small id="heroNoteWho">Kiriman sesama anggota</small><strong id="heroNoteVal">Tekan Dukung</strong></span>
         </div></div>
-        <div class="orbit__card orbit__card--r"><div class="orbit__float">
-          <span class="orbit__stack"><i class="orbit__ava orbit__ava--merah"></i><i class="orbit__ava orbit__ava--biru"></i><i class="orbit__ava orbit__ava--kuning"></i><i class="orbit__ava orbit__ava--plus">+</i></span>
-          <p class="orbit__title">Sebarkan ke<br>grup keluarga.</p>
-          <p class="orbit__text">Satu ketukan ke WhatsApp.</p>
+
+        <div class="hero__st hero__st--lapor" data-depth="1"><div class="sticker">
+          <small>Lihat hoaks atau spam?</small>
+          <strong>Laporkan saja.</strong>
+          <span class="hero__bar"><i></i></span>
+        </div></div>
+
+        <div class="hero__st hero__st--badge" data-depth="-1"><div class="sticker hero__badge">
+          <svg viewBox="0 0 120 120"><defs><path id="badge-circ" d="M60 60 m -44 0 a 44 44 0 1 1 88 0 a 44 44 0 1 1 -88 0"/></defs>
+            <text><textPath href="#badge-circ" textLength="272">KERJA • KERJA • KERJA • POSKO •</textPath></text></svg>
+          <b></b>
         </div></div>
       </div>
     </div>
-    <svg class="hero__badge" viewBox="0 0 90 90" aria-hidden="true"><defs><path id="badge-circ" d="M45 45m-35 0a35 35 0 1 1 70 0a35 35 0 1 1 -70 0"/></defs>
-      <g class="hero__badge-ring"><text><textPath href="#badge-circ" textLength="218">KERJA • KERJA • KERJA • POSKO TERMUL •</textPath></text></g>
-      <rect x="33" y="33" width="24" height="24" rx="2" class="hero__badge-stamp"/></svg>
     <a class="hero__more" href="#feed">Gulir untuk melihat kiriman</a>
   </section>
 
