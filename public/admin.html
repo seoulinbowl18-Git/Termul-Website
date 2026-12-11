@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Panel admin — Termul</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FF6A13">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="moderasi.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cg fill='%23C8102E' fill-opacity='.85'%3E%3Crect x='0' width='8' height='32'/%3E%3Crect x='16' width='8' height='32'/%3E%3C/g%3E%3Cg fill='%231B2A6B' fill-opacity='.75'%3E%3Crect y='0' width='32' height='8'/%3E%3Crect y='16' width='32' height='8'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body class="mod adm">
+  <a class="skip" href="#users">Langsung ke daftar anggota</a>
+
+  <header class="topbar">
+    <div class="topbar__inner mod__top">
+      <a class="brand" href="./" aria-label="Termul, kembali ke feed">
+        <span class="brand__stamp" aria-hidden="true"></span>
+        <span class="brand__word">Termul</span>
+      </a>
+      <h1 class="mod__title">Panel admin</h1>
+      <div class="topbar__actions" id="admWho"></div>
+    </div>
+  </header>
+
+  <main class="adm__shell" id="admShell" hidden>
+    <section aria-labelledby="statsTitle">
+      <div class="adm__head">
+        <h2 class="adm__h" id="statsTitle">Keadaan posko</h2>
+        <div class="adm__links">
+          <a class="btn btn--ghost btn--sm" href="moderasi.html">Panel moderator</a>
+          <a class="btn btn--ghost btn--sm" href="api.html">Dokumentasi API</a>
+        </div>
+      </div>
+      <dl class="adm__stats" id="stats"></dl>
+    </section>
+
+    <section class="adm__users" aria-labelledby="usersTitle">
+      <div class="adm__head">
+        <h2 class="adm__h" id="usersTitle">Anggota dan peran</h2>
+      </div>
+      <p class="adm__hint">Moderator memutuskan laporan dan membatasi akun. Admin juga bisa mengatur peran anggota lain. Berikan peran admin hanya ke orang yang kamu percaya penuh.</p>
+      <form class="adm__find" id="findForm" role="search">
+        <label class="search adm__search"><span class="sr-only">Cari anggota</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Cari nama, nomor WA, atau email" autocomplete="off">
+        </label>
+        <div class="mod__filter adm__roles" id="roleFilter" role="radiogroup" aria-label="Peran">
+          <button type="button" role="radio" aria-checked="true" class="is-active" data-role="">Semua</button>
+          <button type="button" role="radio" aria-checked="false" data-role="admin">Admin</button>
+          <button type="button" role="radio" aria-checked="false" data-role="moderator">Moderator</button>
+          <button type="button" role="radio" aria-checked="false" data-role="anggota">Anggota</button>
+        </div>
+      </form>
+      <ul class="adm__list" id="users" aria-live="polite"></ul>
+    </section>
+  </main>
+
+  <section class="gate" id="gate" hidden></section>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

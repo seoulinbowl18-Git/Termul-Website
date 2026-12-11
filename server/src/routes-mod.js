@@ -75,7 +75,7 @@ export default function modRoutes(r, { s, notify }) {
     if (target.equals(req.user._id)) fail(400, "Kamu tidak bisa membatasi akunmu sendiri.");
     const u = await s.users.findOne({ _id: target });
     if (!u) fail(404, "Akun tidak ditemukan.");
-    if (u.role === "moderator") fail(400, "Akun moderator tidak bisa dibatasi dari panel. Turunkan perannya dulu lewat admin.");
+    if (u.role === "moderator" || u.role === "admin") fail(400, "Akun moderator atau admin tidak bisa dibatasi dari panel. Turunkan perannya dulu lewat panel admin.");
     const reason = text(req.body?.reason, { max: 500, field: "Alasan" }) || null;
     let until = null, days = null;
     if (status === "aktif") {

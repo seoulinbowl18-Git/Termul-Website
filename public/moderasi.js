@@ -1,10 +1,10 @@
 /* Termul — panel moderator */
-import { $, $$, esc, timeAgo, richText, toast, avatarHTML, createBackend, REASON_LABEL, fmtDate } from "./core.js";
+import { HOME, isModRole, $, $$, esc, timeAgo, richText, toast, avatarHTML, createBackend, REASON_LABEL, fmtDate } from "./core.js";
 
 const st = { api: null, user: null, view: "queue", type: "all", queue: [], history: [], accounts: [], decided: new Map(), notes: new Map(), loading: false };
 const STAMP = {
   hapus: ["DIHAPUS", "merah"], tolak: ["DITOLAK", "biru"],
-  bisukan: ["DIBISUKAN", "kuning"], blokir: ["DIBLOKIR", "merah"], pulihkan: ["DIPULIHKAN", "hijau"],
+  bisukan: ["DIBISUKAN", "kuning"], blokir: ["DIBLOKIR", "merah"], pulihkan: ["DIPULIHKAN", "hijau"], peran: ["PERAN DIUBAH", "biru"],
 };
 
 /* ---------------- gate ---------------- */
@@ -15,14 +15,14 @@ function showGate(kind) {
   if (kind === "guest") {
     g.innerHTML = `<div class="gate__card"><h2>Masuk dulu</h2>
       <p>Panel ini hanya untuk moderator Termul. Masuk dengan akun moderatormu di halaman utama.</p>
-      <a class="btn btn--primary" href="./">Ke halaman masuk</a></div>`;
+      <a class="btn btn--primary" href="${HOME}">Ke halaman masuk</a></div>`;
   } else {
     g.innerHTML = `<div class="gate__card"><h2>Khusus moderator</h2>
       <p>Akun <strong>${esc(st.user.name || "ini")}</strong> belum punya akses moderator. Minta admin posko menambahkan peran moderator untuk akunmu.</p>
       ${st.api.mode === "demo"
         ? `<button class="btn btn--primary" id="beMod">Jadikan saya moderator (khusus demo)</button>
            <p class="gate__fine">Di mode demo, tombol ini hanya mengubah data di browser ini.</p>`
-        : `<a class="btn btn--ghost" href="./">Kembali ke feed</a>`}</div>`;
+        : `<a class="btn btn--ghost" href="${HOME}">Kembali ke feed</a>`}</div>`;
     $("#beMod")?.addEventListener("click", () => st.api.becomeModeratorDemo());
   }
 }
@@ -31,8 +31,8 @@ function renderWho() {
   $("#modWho").innerHTML = st.user
     ? `${st.api.mode === "demo" ? '<span class="demo-flag">Mode demo</span>' : ""}
        <span class="mod__me">${avatarHTML(st.user, "ava--sm")}<span>${esc(st.user.name || "Moderator")}</span></span>
-       <a class="btn btn--ghost btn--sm" href="./">Ke feed</a>`
-    : `<a class="btn btn--ghost btn--sm" href="./">Ke feed</a>`;
+       <a class="btn btn--ghost btn--sm" href="${HOME}">Ke feed</a>`
+    : `<a class="btn btn--ghost btn--sm" href="${HOME}">Ke feed</a>`;
 }
 
 /* ---------------- data ---------------- */
@@ -295,6 +295,7 @@ function bindRestrict() {
 /* ---------------- boot ---------------- */
 (async function boot() {
   st.api = await createBackend();
+  document.querySelectorAll('a[href="./"]').forEach((a) => { a.href = HOME; });
   bind();
   bindRestrict();
   let booted = false;
@@ -305,7 +306,7 @@ function bindRestrict() {
     if (booted && !changed) return;
     booted = true;
     if (!user) return showGate("guest");
-    if (user.role !== "moderator") return showGate("member");
+    if (!isModRole(user)) return showGate("member");
     $("#gate").hidden = true;
     $("#modShell").hidden = false;
     load();

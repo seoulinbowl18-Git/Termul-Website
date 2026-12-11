@@ -4,6 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import http from "node:http";
 import { loadConfig } from "../src/config.js";
 import { connect } from "../src/db.js";
 import { createApp } from "../src/app.js";
@@ -34,7 +35,7 @@ before(async () => {
     MONGODB_URI: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017", MONGODB_DB: "termul_test_" + crypto.randomBytes(4).toString("hex"),
     OTP_PROVIDER: "console", PUBLIC_URL: "http://localhost", GOOGLE_CLIENT_ID: "gid", GOOGLE_CLIENT_SECRET: "gsecret",
     GOOGLE_TOKEN_URL: "https://google.test/token", VAPID_PUBLIC_KEY: vapid.pub, VAPID_PRIVATE_KEY: vapid.priv,
-    ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/",
+    ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/, https://member.termul.test",
   });
   s = await connect(cfg);
   const quiet = { info() {}, error() {}, warn() {} };
@@ -320,4 +321,64 @@ test("lewat proxy Vercel: header rahasia menentukan alamat redirect Google dan I
   }
   const other = await c.call("POST", "/api/auth/otp/send", { phone: "081300009999" }, { "x-origin-secret": "rahasia-tes", "x-real-ip": "10.0.0.2" });
   assert.equal(other.status, 200, "pengunjung lain tidak ikut terblokir");
+});
+
+test("panel admin: hanya admin, statistik, cari, atur peran", async () => {
+  const boss = await login("0812 7000 0001", "Bos Admin");
+  const calon = await login("0812 7000 0002", "Calon Moderator");
+  assert.equal((await calon.call("GET", "/api/admin/stats")).status, 403);
+  assert.equal((await client().call("GET", "/api/admin/stats")).status, 401);
+  await s.users.updateOne({ phone: "6281270000001" }, { $set: { role: "admin" } });
+
+  const st = await boss.call("GET", "/api/admin/stats");
+  assert.equal(st.status, 200);
+  assert.ok(st.body.members >= 2 && st.body.admins >= 1);
+
+  const found = await boss.call("GET", "/api/admin/users?q=" + encodeURIComponent("0812 7000 0002"));
+  assert.equal(found.body.length, 1);
+  assert.equal(found.body[0].name, "Calon Moderator");
+  assert.equal(found.body[0].contact, "+6281270000002");
+  assert.equal((await boss.call("GET", "/api/admin/users?q=calon")).body[0].id, calon.id);
+
+  assert.equal((await boss.call("POST", "/api/admin/role", { user: boss.id, role: "anggota" })).status, 400, "tidak bisa menurunkan diri sendiri");
+  assert.equal((await boss.call("POST", "/api/admin/role", { user: calon.id, role: "raja" })).status, 400);
+  assert.equal((await boss.call("POST", "/api/admin/role", { user: calon.id, role: "moderator" })).status, 200);
+  assert.equal((await calon.call("GET", "/api/mod/queue")).status, 200, "moderator baru bisa membuka antrean");
+  assert.equal((await calon.call("GET", "/api/admin/stats")).status, 403, "moderator bukan admin");
+  assert.equal((await boss.call("GET", "/api/admin/users?role=moderator")).body.some((u) => u.id === calon.id), true);
+  assert.equal((await calon.call("POST", "/api/mod/restrict", { user: boss.id, status: "dibisukan", days: 1, reason: "x" })).status, 400, "admin tidak bisa dibatasi");
+  const hist = await boss.call("GET", "/api/mod/history");
+  assert.ok(hist.body.some((a) => a.decision === "peran"));
+  assert.equal((await boss.call("GET", "/api/mod/queue")).status, 200, "admin juga moderator");
+});
+
+test("subdomain: api.* (CORS, /v1, dokumentasi), moderator.* dan admin.*, alamat Google per subdomain", async () => {
+  // fetch() mengabaikan header Host, jadi pakai http.request
+  const at = (host, path, init = {}) => new Promise((resolve, reject) => {
+    const u = new URL(base + path);
+    const rq = http.request({ hostname: u.hostname, port: u.port, path: u.pathname + u.search, method: init.method || "GET", headers: { host, ...(init.headers || {}) } }, (res) => {
+      const chunks = []; res.on("data", (c) => chunks.push(c));
+      res.on("end", () => { const body = Buffer.concat(chunks).toString(); resolve({ status: res.statusCode, headers: { get: (k) => res.headers[k.toLowerCase()] ?? null }, text: async () => body, json: async () => JSON.parse(body) }); });
+    });
+    rq.on("error", reject); rq.end();
+  });
+  const posts = await at("api.termul.test", "/v1/posts");
+  assert.equal(posts.status, 200);
+  assert.equal(posts.headers.get("access-control-allow-origin"), "*");
+  assert.ok(Array.isArray(await posts.json()));
+  assert.equal((await at("api.termul.test", "/api/posts")).status, 200);
+  const doc = await at("api.termul.test", "/");
+  assert.match(await doc.text(), /API Termul/);
+  const pre = await at("api.termul.test", "/v1/posts", { method: "OPTIONS", headers: { origin: "https://lain.test", "access-control-request-method": "POST" } });
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get("access-control-allow-methods"), "GET, HEAD");
+  assert.equal((await at("member.termul.test", "/api/posts")).headers.get("access-control-allow-origin"), null, "CORS hanya di api.*");
+  assert.match(await (await at("moderator.termul.test", "/")).text(), /Panel moderator/);
+  assert.match(await (await at("admin.termul.test", "/")).text(), /Panel admin/);
+  assert.match(await (await at("member.termul.test", "/")).text(), /Cerita\./);
+
+  const g = await at("member.termul.test", "/api/auth/google");
+  assert.match(decodeURIComponent(g.headers.get("location")), /redirect_uri=https:\/\/member\.termul\.test\/api\/auth\/google\/callback/);
+  const other = await at("asing.test", "/api/auth/google");
+  assert.match(decodeURIComponent(other.headers.get("location")), /redirect_uri=http:\/\/localhost\/api\/auth\/google\/callback/, "host tak dikenal memakai PUBLIC_URL");
 });

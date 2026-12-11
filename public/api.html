@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API Termul</title>
+  <meta name="description" content="API publik Termul: baca kiriman, komentar, dan profil anggota dalam format JSON.">
+  <meta name="theme-color" content="#FF6A13">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .doc { max-width: 860px; margin: 0 auto; padding: 40px 20px 96px; }
+    .doc h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: .9; }
+    .doc h2 { margin: 44px 0 12px; font-family: var(--display); font-weight: 400; font-size: 1.75rem; line-height: 1; }
+    .doc p, .doc li { max-width: 68ch; line-height: 1.55; }
+    .doc__lede { font-size: 1.1875rem; font-weight: 600; margin: 16px 0 0; }
+    .doc code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875em; background: var(--biru-muda); border-radius: 6px; padding: 1px 6px; }
+    .doc pre { margin: 10px 0 0; padding: 14px 16px; overflow-x: auto; background: var(--tinta); color: var(--lantai); border-radius: 16px; font-size: .8125rem; line-height: 1.5; }
+    .doc pre code { background: none; padding: 0; color: inherit; }
+    .base { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 22px 0 0; padding: 12px 14px; background: var(--kuning); border: 2.5px solid var(--tinta); border-radius: 18px; box-shadow: 4px 5px 0 var(--tinta); font-weight: 800; }
+    .base code { background: var(--kertas); font-size: 1rem; }
+    .ep { margin: 14px 0 0; background: var(--kertas); border: 2.5px solid var(--tinta); border-radius: 20px; box-shadow: 4px 5px 0 var(--tinta); padding: 16px 18px; }
+    .ep h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 1.0625rem; }
+    .ep h3 b { font-size: .75rem; font-weight: 900; padding: 2px 10px; border: 2px solid var(--tinta); border-radius: 999px; background: var(--mint); }
+    .ep p { margin: 8px 0 0; color: var(--tinta-2); }
+    .ep table { margin: 10px 0 0; border-collapse: collapse; font-size: var(--t-sm); }
+    .ep td { padding: 4px 14px 4px 0; vertical-align: top; }
+    .rules li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner" style="grid-template-columns: auto 1fr auto">
+      <a class="brand" href="./" id="home" aria-label="Termul, ke feed">
+        <span class="brand__stamp" aria-hidden="true"></span>
+        <span class="brand__word">Termul</span>
+      </a>
+      <span></span>
+      <a class="btn btn--ghost btn--sm" href="./" id="home2">Ke feed</a>
+    </div>
+  </header>
+
+  <main class="doc">
+    <h1>API Termul</h1>
+    <p class="doc__lede">Baca kiriman, komentar, dan profil anggota Termul dalam format JSON. Cocok untuk bot WhatsApp, widget di situs posko, atau rekap mingguan.</p>
+    <p class="base">Alamat dasar <code id="base">https://api.ternakmulyono.my.id/v1</code></p>
+
+    <h2>Yang bisa dibaca</h2>
+
+    <section class="ep">
+      <h3><b>GET</b> <code>/posts</code></h3>
+      <p>100 kiriman terbaru yang tampil di feed, dari yang paling baru. Kiriman yang dihapus moderator dan akun yang diblokir tidak ikut.</p>
+      <table><tr><td><code>user</code></td><td>Opsional. Id anggota: hanya kiriman orang itu (maksimal 50).</td></tr></table>
+      <pre><code>[{
+  "id": "6650f1…", "user_id": "664a2c…",
+  "body": "Minggu pagi kerja bakti bareng warga RW 05 … #KerjaBakti",
+  "media_url": "/api/media/6650f0…", "media_type": "image",
+  "like_count": 214, "share_count": 38, "comment_count": 4,
+  "created_at": "2026-12-11T02:15:00.000Z",
+  "author": { "name": "Sri Wahyuni", "city": "Solo", "avatar_url": null }
+}]</code></pre>
+    </section>
+
+    <section class="ep">
+      <h3><b>GET</b> <code>/posts/{id}/comments</code></h3>
+      <p>Komentar sebuah kiriman, dari yang paling lama (maksimal 200).</p>
+    </section>
+
+    <section class="ep">
+      <h3><b>GET</b> <code>/members/{id}</code></h3>
+      <p>Profil anggota: nama, kota, perkenalan, tanggal gabung, jumlah kiriman, komentar, dan dukungan yang diterima. Nomor WhatsApp dan email tidak pernah ditampilkan.</p>
+    </section>
+
+    <section class="ep">
+      <h3><b>GET</b> <code>/media/{id}</code></h3>
+      <p>Foto atau video sebuah kiriman. Alamat ini sudah ada di <code>media_url</code>. Tambahkan alamat dasar situs di depannya.</p>
+    </section>
+
+    <h2>Contoh</h2>
+    <pre><code id="ex">fetch("https://api.ternakmulyono.my.id/v1/posts")
+  .then((r) => r.json())
+  .then((posts) => console.log(posts[0].body));</code></pre>
+
+    <h2>Aturan pakai</h2>
+    <ul class="rules">
+      <li>API ini hanya untuk membaca. Posting, dukung, komentar, dan lapor tetap lewat situs Termul supaya aturan posko dan moderasi berlaku.</li>
+      <li>Boleh dipanggil dari situs mana pun. Data yang keluar hanya data yang memang tampil untuk tamu.</li>
+      <li>Kalau menampilkan ulang kiriman, sebut nama penulisnya dan tautkan ke kiriman aslinya.</li>
+      <li>Jangan memanggil terlalu sering. Sekali per menit sudah cukup untuk hampir semua keperluan.</li>
+      <li>Kesalahan dikirim sebagai <code>{"error": "pesan"}</code> dengan kode HTTP 4xx atau 5xx.</li>
+    </ul>
+  </main>
+
+  <script>
+    // Di api.* alamat dasarnya /v1; di subdomain lain /api. Tautan "Ke feed" mengarah ke member.
+    (function () {
+      var h = location.hostname, onApi = /^api\./.test(h);
+      var base = onApi ? location.origin + "/v1" : location.origin + "/api";
+      document.getElementById("base").textContent = base;
+      document.getElementById("ex").textContent = document.getElementById("ex").textContent.replace("https://api.ternakmulyono.my.id/v1", base);
+      if (onApi) {
+        var home = location.protocol + "//" + h.replace(/^api\./, "member.") + "/";
+        document.getElementById("home").href = home; document.getElementById("home2").href = home;
+      }
+    })();
+  </script>
+</body>
+</html>

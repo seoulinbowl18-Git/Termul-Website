@@ -1,0 +1,39 @@
+/* Panel admin — memakai gaya Kite dari styles.css dan gate dari moderasi.css */
+.adm__shell { max-width: 1040px; margin: 0 auto; padding: 28px 20px 80px; display: flex; flex-direction: column; gap: 36px; }
+.adm__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.adm__h { margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1; }
+.adm__links { display: flex; gap: 8px; flex-wrap: wrap; }
+.adm__stats { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.adm__stat { background: var(--kertas); border: 2.5px solid var(--tinta); border-radius: 20px; box-shadow: 4px 5px 0 var(--tinta); padding: 14px 16px; }
+.adm__stat:nth-child(4n+1) { background: var(--kuning); }
+.adm__stat:nth-child(4n+2) { background: var(--mint); }
+.adm__stat:nth-child(4n+3) { background: var(--biru-muda); }
+.adm__stat.is-hot { background: var(--tang); }
+.adm__stat dt { font-size: var(--t-xs); font-weight: 800; }
+.adm__stat dd { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.adm__n { font-family: var(--display); font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.adm__stat small { font-size: var(--t-xs); font-weight: 600; }
+.adm__stat a { font-size: var(--t-xs); font-weight: 800; color: var(--tinta); }
+.adm__err { grid-column: 1 / -1; margin: 0; font-weight: 700; }
+.adm__hint { margin: 0 0 14px; max-width: 64ch; color: var(--tinta-2); }
+.adm__find { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.adm__search { flex: 1 1 280px; max-width: none; justify-self: stretch; }
+.adm__roles { flex: 0 1 380px; }
+.adm__list { list-style: none; margin: 0; padding: 0; background: var(--kertas); border: 2.5px solid var(--tinta); border-radius: var(--r-box); box-shadow: 4px 5px 0 var(--tinta); overflow: hidden; }
+.adm__u { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; }
+.adm__u + .adm__u { border-top: 2px dashed var(--jahit); }
+.adm__who p { margin: 0; }
+.adm__name { font-weight: 800; }
+.adm__you { font-size: .6875rem; font-weight: 800; padding: 1px 8px; border: 1.5px solid var(--tinta); border-radius: 999px; background: var(--kuning); vertical-align: 2px; }
+.adm__meta { font-size: var(--t-xs); color: var(--tinta-3); overflow-wrap: anywhere; }
+.adm__restr { display: inline-block; margin-top: 4px !important; font-size: .6875rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--pink); border: 1.5px solid var(--tinta); }
+.adm__set { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.adm__select { height: 38px; padding: 0 12px; border: 2.5px solid var(--tinta); border-radius: 999px; background: var(--lantai); font-weight: 700; }
+.adm__select:disabled { opacity: .55; }
+.adm__none { padding: 40px 20px; text-align: center; color: var(--tinta-2); }
+@media (max-width: 820px) {
+  .adm__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm__u { grid-template-columns: 36px minmax(0, 1fr); }
+  .adm__u .ava { width: 36px; height: 36px; }
+  .adm__set { grid-column: 2; justify-content: flex-start; }
+}

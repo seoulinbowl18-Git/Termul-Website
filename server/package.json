@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "moderator": "node src/admin.js moderator",
+    "admin": "node src/admin.js admin",
     "vapid": "node src/admin.js vapid",
     "test": "node --test test/*.test.js"
   },

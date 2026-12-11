@@ -102,6 +102,36 @@ Tes memakai database sementara `termul_test_<acak>` yang dihapus setelah selesai
 - **Riwayat:** 100 keputusan terakhir, berisi siapa yang memutuskan, kapan, dan salinan isi konten saat itu.
 - Konten yang dihapus tidak benar-benar dihilangkan. Untuk memulihkannya, ubah `hidden` menjadi `false` di koleksi `posts`/`comments` (misalnya lewat Atlas → Browse Collections).
 
+## Panel admin (`/admin.html`)
+
+Khusus peran **admin**. Isinya angka keadaan posko (anggota, kiriman, laporan menunggu, akun dibatasi, keputusan moderator) dan daftar anggota yang bisa dicari lewat nama, nomor WA, atau email. Admin bisa mengubah peran siapa pun menjadi anggota, moderator, atau admin, kecuali dirinya sendiri. Setiap perubahan peran tercatat di riwayat panel moderator. Admin otomatis juga moderator.
+
+Admin pertama dipasang dari server:
+
+```bash
+cd server
+npm run admin -- 081234567890      # atau email Google
+npm run admin -- 081234567890 --cabut
+```
+
+## Domain dan subdomain
+
+| Alamat | Isi | Dilayani oleh |
+| --- | --- | --- |
+| `member.ternakmulyono.my.id` | Situs utama (feed, login, profil) | Railway, CNAME |
+| `api.ternakmulyono.my.id` | API publik untuk dibaca (`/v1/...`) + dokumentasi di `/` | Railway, CNAME |
+| `moderator.ternakmulyono.my.id` | Diteruskan ke `member…/moderasi` | Pengalihan domain DNSCloud |
+| `admin.ternakmulyono.my.id` | Diteruskan ke `member…/admin` | Pengalihan domain DNSCloud |
+| `ternakmulyono.my.id`, `www` | Diteruskan ke `member…` | Pengalihan domain DNSCloud |
+
+Paket Railway saat ini membatasi 2 domain kustom per service. Kalau nanti paketnya dinaikkan, `moderator.` dan `admin.` bisa diarahkan langsung ke Railway (CNAME). Server sudah membuka panelnya di `/` untuk subdomain itu.
+
+Setiap subdomain yang dipakai untuk login harus terdaftar di `PUBLIC_URL` atau `EXTRA_PUBLIC_URLS`, dan alamat `https://<subdomain>/api/auth/google/callback` harus didaftarkan di Google Cloud Console.
+
+### API publik
+
+`GET /v1/posts`, `/v1/posts/{id}/comments`, `/v1/members/{id}`, `/v1/media/{id}` di `api.ternakmulyono.my.id`. Hanya untuk membaca, boleh dipanggil dari situs lain (CORS `*`, tanpa cookie). Menulis tetap lewat situs supaya aturan dan moderasi berlaku. Dokumentasi lengkap ada di `public/api.html`.
+
 ## Notifikasi
 Ikon lonceng di header menampilkan jumlah notifikasi yang belum dibaca. Panel notifikasi memuat:
 - **Komentar baru** di kirimanmu. Klik untuk langsung membuka utasnya.

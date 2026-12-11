@@ -1,6 +1,7 @@
 // Perintah admin:
 //   npm run moderator -- 081234567890     (atau email Google, atau id akun)  -> jadikan moderator
 //   npm run moderator -- 081234567890 --cabut                              -> kembalikan jadi anggota
+//   npm run admin -- 081234567890         -> jadikan admin (bisa mengatur peran lewat panel admin)
 //   npm run vapid                                                          -> buat kunci VAPID untuk push
 import crypto from "node:crypto";
 import { ObjectId } from "mongodb";
@@ -19,15 +20,15 @@ if (cmd === "vapid") {
   process.exit(0);
 }
 
-if (cmd === "moderator" && who) {
+if ((cmd === "moderator" || cmd === "admin") && who) {
   const s = await connect(loadConfig());
   const q = ObjectId.isValid(who) ? { _id: new ObjectId(who) } : who.includes("@") ? { email: who.toLowerCase() } : { phone: normPhone(who) };
-  const role = flag === "--cabut" ? "anggota" : "moderator";
+  const role = flag === "--cabut" ? "anggota" : cmd;
   const r = await s.users.findOneAndUpdate(q, { $set: { role } }, { returnDocument: "after" });
   console.log(r ? `${r.name || "(tanpa nama)"} sekarang: ${role}` : "Akun tidak ditemukan. Pastikan orangnya sudah pernah masuk ke Termul.");
   await s.client.close();
   process.exit(r ? 0 : 1);
 }
 
-console.log("Pakai: npm run moderator -- <nomor WA | email | id> [--cabut]   atau   npm run vapid");
+console.log("Pakai: npm run moderator|admin -- <nomor WA | email | id> [--cabut]   atau   npm run vapid");
 process.exit(1);

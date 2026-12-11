@@ -8,6 +8,7 @@ import authRoutes, { readCookies } from "./routes-auth.js";
 import contentRoutes from "./routes-content.js";
 import socialRoutes from "./routes-social.js";
 import modRoutes from "./routes-mod.js";
+import adminRoutes from "./routes-admin.js";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../../public", import.meta.url));
 
@@ -19,9 +20,12 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   app.locals.ctx = ctx;
 
   // Lewat proxy Vercel: ambil IP asli pengunjung dan alamat situs yang dipakai, hanya jika header rahasianya cocok
+  // Alamat situs per permintaan: subdomain yang terdaftar (PUBLIC_URL / EXTRA_PUBLIC_URLS) memakai alamatnya sendiri,
+  // supaya login Google kembali ke subdomain yang sama.
+  const knownHosts = new Map([cfg.publicUrl, ...cfg.extraOrigins].map((u) => { try { return [new URL(u).host, u]; } catch { return [null, null]; } }));
   app.use((req, _res, next) => {
     req.clientIp = req.ip;
-    req.publicUrl = cfg.publicUrl;
+    req.publicUrl = knownHosts.get(req.get("host")) || cfg.publicUrl;
     const secret = req.get("x-origin-secret");
     if (cfg.originSecret && secret && safeEqual(secret, cfg.originSecret)) {
       const ip = (req.get("x-real-ip") || req.get("x-vercel-forwarded-for") || req.get("x-forwarded-for") || "").split(",")[0].trim();
@@ -44,6 +48,22 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   app.get("/config.js", (req, res) => {
     const c = { API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
     res.type("application/javascript").set("Cache-Control", "no-cache").send(`window.TERMUL_CONFIG = ${JSON.stringify(c)};\n`);
+  });
+
+  // Subdomain: api.* = API publik + dokumentasi, moderator.* dan admin.* = panelnya langsung di "/"
+  const sub = (req) => String(req.hostname || "").split(".")[0];
+  app.use((req, res, next) => {
+    const k = sub(req);
+    if (k === "api") {
+      res.set("Access-Control-Allow-Origin", "*"); // tanpa cookie: situs lain hanya bisa membaca data publik
+      res.set("Vary", "Origin");
+      if (req.method === "OPTIONS") return res.set({ "Access-Control-Allow-Methods": "GET, HEAD", "Access-Control-Max-Age": "86400" }).status(204).end();
+      if (req.path === "/") req.url = "/api.html";
+      else if (req.path.startsWith("/v1/") || req.path === "/v1") req.url = "/api" + req.url.slice(3);
+    } else if ((k === "moderator" || k === "admin") && req.path === "/") {
+      req.url = k === "moderator" ? "/moderasi.html" : "/admin.html";
+    }
+    next();
   });
 
   const api = express.Router();
@@ -69,6 +89,7 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   contentRoutes(api, ctx);
   socialRoutes(api, ctx);
   modRoutes(api, ctx);
+  adminRoutes(api, ctx);
   api.use((req) => { throw new HttpError(404, "Alamat API tidak dikenal."); });
   api.use((err, req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

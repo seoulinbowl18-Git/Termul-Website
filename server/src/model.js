@@ -1,7 +1,10 @@
 // Aturan bersama: siapa boleh melihat apa (pengganti RLS di versi Supabase), bentuk data ke browser.
 import { effRestriction, restrictionMsg, fail, sid } from "./util.js";
 
-export const isMod = (user) => user?.role === "moderator";
+export const ROLES = ["anggota", "moderator", "admin"];
+/** Admin juga moderator: bisa membuka panel moderasi. */
+export const isMod = (user) => user?.role === "moderator" || user?.role === "admin";
+export const isAdmin = (user) => user?.role === "admin";
 
 /** id akun yang sedang diblokir (kontennya hilang dari feed). Daftar ini kecil. */
 export async function bannedIds(s) {

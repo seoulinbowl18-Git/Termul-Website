@@ -156,7 +156,7 @@ const SEED_MOD = () => {
 };
 
 function DemoBackend() {
-  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push" };
+  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push", roles: "termul.roles" };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   if (!localStorage.getItem(K.posts)) write(K.posts, SEED());
@@ -201,7 +201,19 @@ function DemoBackend() {
     read(K.reports, []).filter((r) => r.type === type && r.id === id && r.status === "baru").forEach((r) => (c[r.reason] = (c[r.reason] || 0) + 1));
     return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   };
-  const requireMod = () => { if (me()?.role !== "moderator") throw new Error("Hanya moderator yang bisa membuka panel ini."); };
+  const requireMod = () => { if (!isModRole(me())) throw new Error("Hanya moderator yang bisa membuka panel ini."); };
+  const demoUsers = () => {
+    const roles = read(K.roles, {}), posts = read(K.posts, []), out = new Map();
+    for (const p of posts) {
+      if (!out.has(p.user_id)) out.set(p.user_id, { id: p.user_id, name: p.author?.name || "Anggota", city: p.author?.city || "", provider: "whatsapp", contact: "", created_at: SEED_PROFILES[p.user_id]?.joined || p.created_at, post_count: 0 });
+      out.get(p.user_id).post_count++;
+    }
+    const u = me();
+    if (u) out.set(u.id, { ...(out.get(u.id) || { post_count: 0 }), id: u.id, name: u.name || "Kamu", city: u.city || "", provider: u.provider, contact: u.phone || u.email || "", created_at: u.created_at || new Date().toISOString() });
+    const restr = read(K.restrict, {});
+    return [...out.values()].map((x) => ({ ...x, role: x.id === u?.id ? u.role || "anggota" : roles[x.id] || "anggota", restriction: effRestriction(restr[x.id]) || null }));
+  };
+  const requireAdmin = () => { if (me()?.role !== "admin") throw new Error("Hanya admin yang bisa membuka panel ini."); };
 
   return {
     mode: "demo",
@@ -237,9 +249,9 @@ function DemoBackend() {
         const found = [...read(K.posts, []), ...read(K.comments, [])].find((x) => x.user_id === id);
         const seed = SEED_PROFILES[id];
         if (!found && !seed) return null;
-        base = { id, name: found?.author?.name || seed?.name, city: found?.author?.city || "", bio: seed?.bio || "", role: "anggota", created_at: seed?.joined || found?.created_at };
+        base = { id, name: found?.author?.name || seed?.name, city: found?.author?.city || "", bio: seed?.bio || "", role: read(K.roles, {})[id] || "anggota", created_at: seed?.joined || found?.created_at };
       }
-      if (banned(id) && id !== u?.id && u?.role !== "moderator") return { id, name: base.name, unavailable: true };
+      if (banned(id) && id !== u?.id && !isModRole(u)) return { id, name: base.name, unavailable: true };
       const posts = read(K.posts, []).filter((p) => p.user_id === id && !p.hidden);
       return { ...base, unavailable: false,
         post_count: posts.length,
@@ -320,6 +332,36 @@ function DemoBackend() {
 
     /* ---------- moderasi ---------- */
     async becomeModeratorDemo() { write(K.user, { ...read(K.user, {}), role: "moderator" }); emit(); },
+    async becomeAdminDemo() { write(K.user, { ...read(K.user, {}), role: "admin" }); emit(); },
+
+    /* ---------- admin (demo: anggota contoh + akunmu, peran disimpan di browser) ---------- */
+    async adminStats() {
+      requireAdmin();
+      const users = demoUsers(), posts = read(K.posts, []);
+      const week = Date.now() - 7 * 864e5;
+      return {
+        members: users.length, new_members_7d: users.filter((u) => new Date(u.created_at) > week).length,
+        posts: posts.length, new_posts_7d: posts.filter((p) => new Date(p.created_at) > week).length,
+        comments: read(K.comments, []).length,
+        open_reports: read(K.reports, []).filter((r) => r.status === "baru").length,
+        restricted: Object.values(read(K.restrict, {})).filter((r) => effRestriction(r)).length,
+        mod_actions_7d: read(K.actions, []).filter((a) => new Date(a.created_at) > week).length,
+        moderators: users.filter((u) => u.role === "moderator").length, admins: users.filter((u) => u.role === "admin").length,
+      };
+    },
+    async adminUsers(q = "", role = "") {
+      requireAdmin();
+      const t = q.trim().toLowerCase();
+      return demoUsers()
+        .filter((u) => (!role || (role === "anggota" ? !isModRole(u) : u.role === role)) && (!t || u.name.toLowerCase().includes(t) || (u.contact || "").includes(t.replace(/^0/, ""))))
+        .sort((a, b) => ({ admin: 0, moderator: 1 }[a.role] ?? 2) - ({ admin: 0, moderator: 1 }[b.role] ?? 2));
+    },
+    async adminSetRole(user, role) {
+      requireAdmin();
+      if (user.id === me().id) throw new Error("Kamu tidak bisa mengubah peranmu sendiri. Minta admin lain.");
+      write(K.roles, { ...read(K.roles, {}), [user.id]: role });
+      write(K.actions, [{ id: uid(), type: "account", target_id: user.id, author_id: user.id, author_name: user.name, decision: "peran", note: `${user.role} → ${role}`, report_count: 0, snapshot: null, moderator_name: me().name || "Admin", created_at: new Date().toISOString() }, ...read(K.actions, [])]);
+    },
     async modQueue() {
       requireMod();
       const groups = new Map();
@@ -532,6 +574,9 @@ function ApiBackend() {
     async modHistory() { return call("GET", "/mod/history"); },
     async modRestrict(target, status, days, reason) { await call("POST", "/mod/restrict", { user: target.id, status, days: days || null, reason: reason || "" }); },
     async modRestrictedList() { return call("GET", "/mod/restricted"); },
+    async adminStats() { return call("GET", "/admin/stats"); },
+    async adminUsers(q = "", role = "") { return call("GET", `/admin/users?q=${encodeURIComponent(q)}&role=${encodeURIComponent(role)}`); },
+    async adminSetRole(user, role) { await call("POST", "/admin/role", { user: user.id, role }); },
 
     async listHides() { return current ? call("GET", "/hides") : []; },
     async hideUser(target) {
@@ -571,4 +616,8 @@ export function avatarHTML(person = {}, cls = "") {
   return `<span class="ava ava--${avaTone(name)} ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
 }
 
-export { CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, uid, fmtN, initials, avaTone, timeAgo, richText, normPhone, toast, compressImage };
+/** Halaman feed. Di subdomain moderator./admin./api. arahkan ke member. di domain yang sama. */
+const HOME = /^(moderator|admin|api)\./.test(location.hostname) ? `${location.protocol}//${location.hostname.replace(/^[a-z]+\./, "member.")}/` : "./";
+const isModRole = (u) => u?.role === "moderator" || u?.role === "admin";
+
+export { HOME, isModRole, CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, uid, fmtN, initials, avaTone, timeAgo, richText, normPhone, toast, compressImage };

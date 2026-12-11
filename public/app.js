@@ -1,5 +1,5 @@
 /* Termul — feed komunitas */
-import {
+import { isModRole,
   CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, fmtN, timeAgo, richText, normPhone, toast,
   REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg,
 } from "./core.js";
@@ -40,7 +40,7 @@ function renderTopbar() {
   const el = $("#topbarActions");
   if (state.user) {
     el.innerHTML = `${api.mode === "demo" ? '<span class="demo-flag" title="Data tersimpan di browser ini saja">Mode demo</span>' : ""}
-      ${state.user.role === "moderator" ? `<a class="btn btn--ghost btn--sm modlink" href="moderasi.html">Moderasi<span class="modlink__n" id="modBadge" hidden></span></a>` : ""}
+      ${state.user.role === "admin" ? `<a class="btn btn--ghost btn--sm" href="admin.html">Admin</a>` : ""}${isModRole(state.user) ? `<a class="btn btn--ghost btn--sm modlink" href="moderasi.html">Moderasi<span class="modlink__n" id="modBadge" hidden></span></a>` : ""}
       <button class="bell" id="bell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifikasi">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>
         <span class="bell__n" id="bellN" hidden></span>
@@ -49,7 +49,7 @@ function renderTopbar() {
     if ($("#topPost")) $("#topPost").onclick = focusComposer;
     $("#bell").onclick = toggleNotifs;
     paintBell();
-    if (state.user.role === "moderator") {
+    if (isModRole(state.user)) {
       api.modQueue().then((q) => { const b = $("#modBadge"); if (b && q.length) { b.hidden = false; b.textContent = q.length; b.setAttribute("aria-label", `${q.length} laporan menunggu`); } }).catch(() => {});
     }
   } else {
@@ -71,7 +71,7 @@ function renderMe() {
   el.innerHTML = `<div class="me__row">${avatarHTML(u)}<div><a class="me__name" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}">${esc(u.name || "Anggota baru")}</a>
     <div class="me__meta">${esc(u.city ? u.city + ", " : "")}${via}</div></div></div>
     <button class="btn btn--ghost btn--sm btn--block me__out" data-open-hidden>Akun disembunyikan</button>
-    ${u.role === "moderator" ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="moderasi.html">Buka panel moderator</a>` : ""}
+    ${isModRole(u) ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="moderasi.html">Buka panel moderator</a>` : ""}${u.role === "admin" ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="admin.html">Buka panel admin</a>` : ""}
     <button class="btn btn--ghost btn--sm btn--block me__out" id="btnOut">Keluar</button>`;
   $("#btnOut").onclick = signOut;
 }
@@ -640,7 +640,7 @@ function renderProfile() {
     ? `<button class="btn btn--primary btn--sm" data-edit-profile>Ubah profil</button>
        <button class="btn btn--ghost btn--sm" data-share-profile>Bagikan profil</button>
        <button class="btn btn--ghost btn--sm" data-open-hidden>Akun disembunyikan${state.hidden.size ? ` (${state.hidden.size})` : ""}</button>
-       ${u.role === "moderator" ? `<a class="btn btn--ghost btn--sm" href="moderasi.html">Panel moderator</a>` : ""}
+       ${isModRole(u) ? `<a class="btn btn--ghost btn--sm" href="moderasi.html">Panel moderator</a>` : ""}${u.role === "admin" ? `<a class="btn btn--ghost btn--sm" href="admin.html">Panel admin</a>` : ""}
        <button class="btn btn--ghost btn--sm" data-signout>Keluar</button>`
     : `<button class="btn btn--ghost btn--sm" data-share-profile>Bagikan profil</button>
        ${state.user ? (hidden
@@ -654,7 +654,7 @@ function renderProfile() {
         <div class="kta__who">
           <h2 class="kta__name">${esc(pr.name || "Anggota baru")}</h2>
           <p class="kta__posko">${pr.city ? `Posko ${esc(pr.city)}` : own ? "Kota belum diisi" : "Anggota Termul"}</p>
-          ${pr.role === "moderator" || own ? `<p class="kta__tags">${pr.role === "moderator" ? '<span class="kta__tag kta__tag--mod">Moderator</span>' : ""}${own ? '<span class="kta__tag">Profilmu</span>' : ""}</p>` : ""}
+          ${isModRole(pr) || own ? `<p class="kta__tags">${isModRole(pr) ? `<span class="kta__tag kta__tag--mod">${pr.role === "admin" ? "Admin" : "Moderator"}</span>` : ""}${own ? '<span class="kta__tag">Profilmu</span>' : ""}</p>` : ""}
         </div>
       </div>
       ${bio}
