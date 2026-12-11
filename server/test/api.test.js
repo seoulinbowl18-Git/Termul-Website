@@ -382,3 +382,13 @@ test("subdomain: api.* (CORS, /v1, dokumentasi), moderator.* dan admin.*, alamat
   const other = await at("asing.test", "/api/auth/google");
   assert.match(decodeURIComponent(other.headers.get("location")), /redirect_uri=http:\/\/localhost\/api\/auth\/google\/callback/, "host tak dikenal memakai PUBLIC_URL");
 });
+
+test("pengalihan domain: /admin/ dan /moderasi/ diarahkan ke alamat tanpa garis miring", async () => {
+  const a = await fetch(base + "/admin/?x=1", { redirect: "manual" });
+  assert.equal(a.status, 301);
+  assert.equal(a.headers.get("location"), "/admin?x=1");
+  assert.equal((await fetch(base + "/moderasi/", { redirect: "manual" })).headers.get("location"), "/moderasi");
+  const page = await fetch(base + "/admin");
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Panel admin/);
+});

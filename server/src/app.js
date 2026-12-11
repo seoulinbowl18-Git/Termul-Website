@@ -66,6 +66,12 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
     next();
   });
 
+  // Pengalihan domain DNSCloud membawa jalur: admin.x/ -> member.x/admin/. Buang garis miring di akhir.
+  app.get(/^\/(admin|moderasi)\/+$/, (req, res) => {
+    const q = req.originalUrl.indexOf("?");
+    res.redirect(301, "/" + req.params[0] + (q >= 0 ? req.originalUrl.slice(q) : ""));
+  });
+
   const api = express.Router();
   api.use(express.json({ limit: "32kb", type: "application/json" }));
   api.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); }); // jangan sampai di-cache CDN
