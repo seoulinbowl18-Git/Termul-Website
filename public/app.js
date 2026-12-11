@@ -4,9 +4,9 @@ import {
   REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg,
 } from "./core.js";
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
-import { initTunnel } from "./tunnel.js";
+import { initOrbit } from "./orbit.js";
 
-const tunnel = initTunnel(document.getElementById("hero"), { onOpen: (id) => goToPost(id) });
+const orbit = initOrbit(document.getElementById("hero"), { onOpen: (id) => goToPost(id) });
 
 /* ================================================================
    APP STATE + RENDER
@@ -1082,7 +1082,7 @@ async function loadPosts() {
   }
   catch (err) { state.posts = []; toast("Gagal memuat kiriman. Periksa koneksi lalu muat ulang."); console.error(err); }
   renderPosts(); renderTrending(); renderProfile();
-  if (!state.user) tunnel.setPosts(state.posts);
+  if (!state.user) orbit.setPosts(state.posts);
 }
 
 (async function boot() {
