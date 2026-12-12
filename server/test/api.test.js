@@ -16,6 +16,20 @@ const vapid = (() => {
   return { pub: b64u(Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")])), priv: privateKey.export({ format: "jwk" }).d };
 })();
 
+// kunci palsu Firebase: server mengambil "sertifikat" dari fakeFetch
+const fbKey = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const fbPem = fbKey.publicKey.export({ type: "spki", format: "pem" });
+function fbToken(over = {}, { kid = "k1", key = fbKey.privateKey } = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: "https://securetoken.google.com/termul-tes", aud: "termul-tes", sub: "fb-uid-1", auth_time: now, iat: now, exp: now + 3600,
+    name: "Rina Firebase", email: "Rina@Example.com", email_verified: true, picture: "https://example.com/rina.jpg",
+    firebase: { sign_in_provider: "google.com", identities: { "google.com": ["google-777"], email: ["rina@example.com"] } }, ...over,
+  };
+  const h = b64u(JSON.stringify({ alg: "RS256", kid, typ: "JWT" })), b = b64u(JSON.stringify(claims));
+  return `${h}.${b}.${b64u(crypto.sign("RSA-SHA256", Buffer.from(`${h}.${b}`), key))}`;
+}
+
 let s, server, base;
 const outbound = []; // permintaan keluar (push, Google) yang ditangkap
 let pushStatus = 201;
@@ -26,6 +40,7 @@ const fakeFetch = async (url, init = {}) => {
     const claims = { iss: "https://accounts.google.com", aud: "gid", sub: "google-123", email: "Sri@Example.com", email_verified: true, name: "Sri Wahyuni", picture: "https://example.com/sri.jpg", exp: Math.floor(Date.now() / 1000) + 600 };
     return new Response(JSON.stringify({ id_token: `x.${b64u(JSON.stringify(claims))}.y` }), { status: 200 });
   }
+  if (url === "https://certs.test/firebase") return new Response(JSON.stringify({ k1: fbPem }), { status: 200, headers: { "cache-control": "public, max-age=3600" } });
   if (url.startsWith("https://push.test/")) return new Response("", { status: url.includes("gone") ? 410 : pushStatus });
   return new Response("{}", { status: 404 });
 };
@@ -37,6 +52,7 @@ before(async () => {
     GOOGLE_TOKEN_URL: "https://google.test/token", VAPID_PUBLIC_KEY: vapid.pub, VAPID_PRIVATE_KEY: vapid.priv,
     ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/, https://member.termul.test",
     OWNER_PHONES: "0812 7000 0009",
+    FIREBASE_API_KEY: "AIza-tes", FIREBASE_PROJECT_ID: "termul-tes", FIREBASE_APP_ID: "1:2:web:3", FIREBASE_CERT_URL: "https://certs.test/firebase",
   });
   s = await connect(cfg);
   const quiet = { info() {}, error() {}, warn() {} };
@@ -352,6 +368,38 @@ test("hapus kiriman beserta media, komentar, dan dukungan; keluar", async () => 
   assert.equal(await s.likes.countDocuments({ post_id: postImg.id }), 0);
   assert.equal((await A.call("POST", "/api/auth/logout")).status, 204);
   assert.equal((await A.call("GET", "/api/auth/me")).body.user, null);
+});
+
+test("login Google lewat Firebase: token diverifikasi, akun sama dengan login Google lama", async () => {
+  const cfgJs = await (await fetch(base + "/config.js")).text();
+  assert.match(cfgJs, /"FIREBASE":\{"apiKey":"AIza-tes","authDomain":"termul-tes.firebaseapp.com","projectId":"termul-tes"/);
+  assert.match(cfgJs, /"GOOGLE_LOGIN":true/);
+  const tryTok = (t) => client().call("POST", "/api/auth/firebase", { id_token: t });
+  const other = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey;
+  assert.equal((await tryTok(fbToken({}, { key: other }))).status, 401, "tanda tangan palsu");
+  assert.equal((await tryTok(fbToken({ aud: "project-lain" }))).status, 401, "project lain");
+  assert.equal((await tryTok(fbToken({ iss: "https://securetoken.google.com/project-lain" }))).status, 401);
+  assert.equal((await tryTok(fbToken({ exp: Math.floor(Date.now() / 1000) - 3600 }))).status, 401, "kedaluwarsa");
+  assert.equal((await tryTok(fbToken({}, { kid: "tidak-ada" }))).status, 401, "kunci tak dikenal");
+  assert.equal((await tryTok("bukan.token")).status, 401);
+  assert.equal((await tryTok(fbToken({ firebase: { sign_in_provider: "password", identities: {} } }))).status, 400, "hanya Google");
+
+  const c = client();
+  const r = await c.call("POST", "/api/auth/firebase", { id_token: fbToken() });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.user.name, "Rina Firebase");
+  assert.equal(r.body.user.email, "rina@example.com");
+  assert.equal(r.body.user.avatar_url, "https://example.com/rina.jpg");
+  assert.equal(r.body.user.provider, "google");
+  assert.equal((await c.call("GET", "/api/auth/me")).body.user.id, r.body.user.id, "sesi Termul terbentuk");
+  const again = await client().call("POST", "/api/auth/firebase", { id_token: fbToken({ name: "Nama Baru" }) });
+  assert.equal(again.body.user.id, r.body.user.id, "masuk lagi = akun yang sama");
+  assert.equal(again.body.user.name, "Rina Firebase", "nama yang sudah ada tidak ditimpa");
+  assert.equal(await s.users.countDocuments({ google_sub: "google-777" }), 1);
+  // pengguna login Google lama (sub yang sama) dikenali sebagai akun yang sama
+  const legacy = await client().call("POST", "/api/auth/firebase", { id_token: fbToken({ sub: "fb-lain", firebase: { sign_in_provider: "google.com", identities: { "google.com": ["google-123"] } } }) });
+  assert.equal(legacy.status, 200);
+  assert.equal((await s.users.findOne({ google_sub: "google-123" }))._id.toString(), legacy.body.user.id);
 });
 
 test("lewat proxy Vercel: header rahasia menentukan alamat redirect Google dan IP", async () => {

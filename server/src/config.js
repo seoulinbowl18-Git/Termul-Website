@@ -31,9 +31,17 @@ export function loadConfig(env = process.env) {
     owners: (env.OWNER_PHONES || "").split(",").map(normPhone).filter(Boolean),
     originSecret: env.ORIGIN_SECRET || "",
     extraOrigins: (env.EXTRA_PUBLIC_URLS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean),
+    // Login Google lewat Firebase Authentication (konfigurasi web Firebase, bukan rahasia)
+    firebase: {
+      apiKey: env.FIREBASE_API_KEY || "", authDomain: env.FIREBASE_AUTH_DOMAIN || "",
+      projectId: env.FIREBASE_PROJECT_ID || "", appId: env.FIREBASE_APP_ID || "",
+      certUrl: env.FIREBASE_CERT_URL || "",
+    },
     vapid: { publicKey: env.VAPID_PUBLIC_KEY || "", privateKey: env.VAPID_PRIVATE_KEY || "", subject: env.VAPID_SUBJECT || "mailto:admin@example.com" },
   };
   cfg.google.enabled = Boolean(cfg.google.clientId && cfg.google.clientSecret);
+  cfg.firebase.enabled = Boolean(cfg.firebase.apiKey && cfg.firebase.projectId);
+  if (cfg.firebase.enabled && !cfg.firebase.authDomain) cfg.firebase.authDomain = `${cfg.firebase.projectId}.firebaseapp.com`;
   cfg.otp.enabled = { console: !production, fonnte: Boolean(cfg.otp.fonnteToken), twilio: Boolean(cfg.otp.twilio.sid && cfg.otp.twilio.token && cfg.otp.twilio.verifySid) }[otpProvider] || false;
   cfg.push = Boolean(cfg.vapid.publicKey && cfg.vapid.privateKey);
   return cfg;
@@ -46,7 +54,7 @@ export function configProblems(cfg) {
     ? `OTP_PROVIDER=${cfg.otp.provider} belum lengkap (token/kredensial kosong): login WhatsApp dimatikan.`
     : "OTP_PROVIDER harus berisi fonnte atau twilio (token disimpan di FONNTE_TOKEN): login WhatsApp dimatikan.");
   else if (!cfg.otp.provider) out.push("OTP_PROVIDER kosong: login WhatsApp dimatikan.");
-  if (!cfg.google.enabled) out.push("GOOGLE_CLIENT_ID/SECRET kosong: login Google dimatikan.");
+  if (!cfg.google.enabled && !cfg.firebase.enabled) out.push("FIREBASE_API_KEY/FIREBASE_PROJECT_ID (atau GOOGLE_CLIENT_ID/SECRET) kosong: login Google dimatikan.");
   if (!cfg.push) out.push("VAPID_* kosong: notifikasi push browser dimatikan.");
   if (cfg.production && !cfg.secureCookies) out.push("PUBLIC_URL sebaiknya https di produksi.");
   return out;

@@ -45,7 +45,8 @@ Isi `server/.env`:
 |---|---|
 | `PUBLIC_URL` | Alamat situs, misalnya `https://termul.id` (tanpa `/` di akhir) |
 | `MONGODB_URI` | Connection string dari Atlas |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Lihat langkah 3. Kosong = tombol Google disembunyikan |
+| `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_AUTH_DOMAIN` | Login Google lewat Firebase Authentication (cara yang dipakai sekarang). Diambil dari konfigurasi web app Firebase; nilainya bukan rahasia. Di Firebase Console: nyalakan **Authentication → Sign-in method → Google**, lalu tambahkan domain situs di **Authentication → Settings → Authorized domains**. Server memverifikasi ID token Firebase sendiri, tanpa kunci service account |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Cara lama (OAuth langsung), dipakai bila Firebase kosong. Kosong = tombol Google disembunyikan |
 | `OTP_PROVIDER` | `fonnte` atau `twilio` (lihat langkah 4). `console` hanya untuk percobaan lokal |
 | `VAPID_*` | Lihat langkah 5. Kosong = push dimatikan |
 | `TRUST_PROXY` | `1` kalau di belakang Railway/Render/Nginx/Cloudflare |

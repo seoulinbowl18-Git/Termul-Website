@@ -1,6 +1,7 @@
 import { randomToken, sha256, safeEqual, fail } from "./util.js";
 import { meOut } from "./model.js";
 import { normPhone } from "./otp.js";
+import { makeFirebaseVerifier } from "./firebase.js";
 
 const SESSION_DAYS = 60;
 
@@ -55,6 +56,40 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
     res.json({ user: meOut(u) });
   });
 
+  /** Akun Google dikenali dari "sub" Google: sama untuk login OAuth langsung maupun lewat Firebase. */
+  async function upsertGoogleUser(sub, claims) {
+    const u = await s.users.findOneAndUpdate(
+      { google_sub: sub },
+      {
+        $setOnInsert: { google_sub: sub, provider: "google", name: String(claims.name || "").slice(0, 40), city: "", bio: "", role: "anggota", created_at: new Date() },
+        $set: { email: claims.email_verified ? String(claims.email).toLowerCase() : null, google_picture: claims.picture || null },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    // foto Google dipakai selama anggota belum mengunggah foto profil sendiri
+    if (!u.avatar_media && u.avatar_url !== (claims.picture || null)) {
+      await s.users.updateOne({ _id: u._id }, { $set: { avatar_url: claims.picture || null } });
+      u.avatar_url = claims.picture || null;
+    }
+    return u;
+  }
+
+  /* ---------- Google lewat Firebase Authentication ---------- */
+  const verifyFirebase = cfg.firebase.enabled ? makeFirebaseVerifier(cfg.firebase.projectId, { fetchFn, ...(cfg.firebase.certUrl ? { certUrl: cfg.firebase.certUrl } : {}) }) : null;
+  r.post("/auth/firebase", async (req, res) => {
+    if (!verifyFirebase) fail(404, "Login Google belum dibuka.");
+    if (!allow(`fb-ip:${req.clientIp}`, 30, 600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+    let claims;
+    try { claims = await verifyFirebase(req.body?.id_token); }
+    catch (err) { console.error("login firebase ditolak:", err.message); fail(401, "Login Google gagal diverifikasi. Coba lagi."); }
+    const fb = claims.firebase || {};
+    const googleSub = fb.identities?.["google.com"]?.[0];
+    if (fb.sign_in_provider !== "google.com" || !googleSub) fail(400, "Hanya login Google yang diterima.");
+    const u = await upsertGoogleUser(String(googleSub), claims);
+    await startSession(req, res, u._id);
+    res.json({ user: meOut(u) });
+  });
+
   /* ---------- Google (OAuth 2.0 authorization code) ---------- */
   const redirectUri = (req) => `${req.publicUrl}/api/auth/google/callback`;
   r.get("/auth/google", (req, res) => {
@@ -79,16 +114,7 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
       // id_token diterima langsung dari Google lewat TLS, jadi isinya bisa dipercaya (OpenID Connect Core 3.1.3.7)
       const claims = JSON.parse(Buffer.from(tok.id_token.split(".")[1], "base64url").toString());
       if (!["accounts.google.com", "https://accounts.google.com"].includes(claims.iss) || claims.aud !== cfg.google.clientId || claims.exp * 1000 < Date.now() || !claims.sub) throw new Error("klaim tidak valid");
-      const u = await s.users.findOneAndUpdate(
-        { google_sub: claims.sub },
-        {
-          $setOnInsert: { google_sub: claims.sub, provider: "google", name: String(claims.name || "").slice(0, 40), city: "", bio: "", role: "anggota", created_at: new Date() },
-          $set: { email: claims.email_verified ? String(claims.email).toLowerCase() : null, google_picture: claims.picture || null },
-        },
-        { upsert: true, returnDocument: "after" },
-      );
-      // foto Google dipakai selama anggota belum mengunggah foto profil sendiri
-      if (!u.avatar_media && u.avatar_url !== (claims.picture || null)) await s.users.updateOne({ _id: u._id }, { $set: { avatar_url: claims.picture || null } });
+      const u = await upsertGoogleUser(claims.sub, claims);
       await startSession(req, res, u._id);
       back(true);
     } catch (err) {

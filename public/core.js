@@ -63,6 +63,31 @@ async function compressImage(file, max = 1280, q = 0.8) {
     return await new Promise((res) => c.toBlob(res, "image/jpeg", q));
   } finally { URL.revokeObjectURL(url); }
 }
+/* ---------------- Firebase (login Google) ---------------- */
+// SDK dimuat dari CDN Google hanya bila login Google lewat Firebase dinyalakan.
+const FIREBASE_SDK = "https://www.gstatic.com/firebasejs/12.6.0";
+const FIREBASE_ERR = {
+  "popup-blocked": "Jendela login Google diblokir browser. Izinkan pop-up untuk situs ini, lalu coba lagi.",
+  "unauthorized-domain": "Alamat situs ini belum diizinkan di Firebase. Hubungi admin Termul.",
+  "operation-not-allowed": "Login Google belum dinyalakan di Firebase. Hubungi admin Termul.",
+  "network-request-failed": "Tidak tersambung ke Google. Periksa koneksi internetmu.",
+  "web-storage-unsupported": "Browser ini memblokir penyimpanan yang dibutuhkan login Google. Buka di Chrome atau Safari biasa.",
+  "operation-not-supported-in-this-environment": "Login Google tidak bisa dibuka di aplikasi ini. Buka Termul di Chrome atau Safari.",
+};
+let firebaseP = null;
+function loadFirebase() {
+  firebaseP ||= (async () => {
+    const [{ initializeApp }, A] = await Promise.all([import(`${FIREBASE_SDK}/firebase-app.js`), import(`${FIREBASE_SDK}/firebase-auth.js`)]);
+    const app = initializeApp(CFG.FIREBASE);
+    const auth = A.initializeAuth(app, { persistence: A.inMemoryPersistence, popupRedirectResolver: A.browserPopupRedirectResolver });
+    auth.languageCode = "id";
+    const provider = new A.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return { auth, provider, signInWithPopup: A.signInWithPopup, signOut: A.signOut };
+  })().catch((e) => { firebaseP = null; throw new Error("Login Google tidak bisa dimuat. Periksa koneksi internetmu."); });
+  return firebaseP;
+}
+
 /** Potong tengah jadi persegi, kecilkan ke 320 px: foto profil tetap ringan di HP. */
 async function avatarBlob(file, size = 320) {
   if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type) && file.type) throw new Error("Pilih file foto (JPG, PNG, atau WEBP).");
@@ -544,7 +569,22 @@ function ApiBackend() {
       }
       loadMe().catch(() => { current = null; }).finally(emit);
     },
-    async signInGoogle() { location.href = base + "/auth/google"; await new Promise(() => {}); },
+    async signInGoogle() {
+      if (!CFG.FIREBASE) { location.href = base + "/auth/google"; await new Promise(() => {}); }
+      const fb = await loadFirebase();
+      let cred;
+      try { cred = await fb.signInWithPopup(fb.auth, fb.provider); }
+      catch (e) {
+        const code = e?.code || "";
+        if (/popup-closed-by-user|cancelled-popup-request|user-cancelled/.test(code)) return; // pengguna menutup jendela Google
+        throw new Error(FIREBASE_ERR[code.replace("auth/", "")] || "Masuk dengan Google gagal. Coba lagi, atau masuk lewat WhatsApp.");
+      }
+      const id_token = await cred.user.getIdToken();
+      fb.signOut(fb.auth).catch(() => {}); // sesi Termul dipegang server, bukan Firebase
+      const r = await call("POST", "/auth/firebase", { id_token });
+      current = withRestriction(r.user); emit();
+    },
+    preloadGoogle() { if (CFG.FIREBASE) loadFirebase().catch(() => {}); },
     async sendOtp(phone) {
       const r = await call("POST", "/auth/otp/send", { phone });
       return { demoCode: r?.dev_code || null };

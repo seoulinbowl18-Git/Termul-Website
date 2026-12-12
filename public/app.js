@@ -1156,6 +1156,7 @@ async function loadPosts() {
   let first = true, openedFromUrl = false;
   watchVersion();
   api.onAuth(async (user) => {
+    if (!user && LOGIN.google) (window.requestIdleCallback || setTimeout)(() => api.preloadGoogle?.());
     const changed = (user?.id || null) !== (state.user?.id || null);
     state.user = user;
     renderTopbar(); renderMe(); renderComposer();

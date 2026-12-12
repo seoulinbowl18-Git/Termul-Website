@@ -48,7 +48,8 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   // versi kode yang sedang jalan: browser yang masih memuat versi lama diajak memuat ulang
   const version = (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 12);
   app.get("/config.js", (req, res) => {
-    const c = { VERSION: version, API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
+    const c = { VERSION: version, API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled || cfg.firebase.enabled,
+      FIREBASE: cfg.firebase.enabled ? { apiKey: cfg.firebase.apiKey, authDomain: cfg.firebase.authDomain, projectId: cfg.firebase.projectId, appId: cfg.firebase.appId } : null, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
     res.type("application/javascript").set("Cache-Control", "no-cache").send(`window.TERMUL_CONFIG = ${JSON.stringify(c)};\n`);
   });
 
