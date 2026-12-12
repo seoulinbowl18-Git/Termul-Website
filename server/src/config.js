@@ -32,7 +32,9 @@ export function loadConfig(env = process.env) {
     // Alamat utama situs (mis. https://ternakmulyono.my.id). Bila diisi, halaman di member.* dialihkan ke sini.
     canonicalUrl: (env.CANONICAL_URL || "").replace(/\/+$/, ""),
     originSecret: env.ORIGIN_SECRET || "",
-    extraOrigins: (env.EXTRA_PUBLIC_URLS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean),
+    // alamat utama (CANONICAL_URL) otomatis ikut dikenali, tidak perlu ditulis lagi di EXTRA_PUBLIC_URLS
+    extraOrigins: [...new Set([...(env.EXTRA_PUBLIC_URLS || "").split(","), env.CANONICAL_URL || ""]
+      .map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean))],
     // Login Google lewat Firebase Authentication (konfigurasi web Firebase, bukan rahasia)
     firebase: {
       apiKey: env.FIREBASE_API_KEY || "", authDomain: env.FIREBASE_AUTH_DOMAIN || "",
