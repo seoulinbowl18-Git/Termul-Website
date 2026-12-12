@@ -59,6 +59,7 @@ function renderTopbar() {
       <button class="btn btn--ghost btn--sm" data-auth="open">Masuk</button>`;
   }
   $("#hero").hidden = Boolean(state.user);
+  $("#promo").hidden = Boolean(state.user);
 }
 
 function renderMe() {
