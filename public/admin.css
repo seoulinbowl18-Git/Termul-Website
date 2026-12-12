@@ -25,6 +25,7 @@
 .adm__who p { margin: 0; }
 .adm__name { font-weight: 800; }
 .adm__you { font-size: .6875rem; font-weight: 800; padding: 1px 8px; border: 1.5px solid var(--tinta); border-radius: 999px; background: var(--kuning); vertical-align: 2px; }
+.adm__owner { background: var(--tang); color: #fff; }
 .adm__meta { font-size: var(--t-xs); color: var(--tinta-3); overflow-wrap: anywhere; }
 .adm__restr { display: inline-block; margin-top: 4px !important; font-size: .6875rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--pink); border: 1.5px solid var(--tinta); }
 .adm__set { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

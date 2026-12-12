@@ -4,7 +4,8 @@ import { isAdmin, ROLES } from "./model.js";
 
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export default function adminRoutes(r, { s }) {
+export default function adminRoutes(r, { s, cfg }) {
+  const isOwner = (u) => Boolean(u?.owner || (u?.phone && cfg.owners.includes(u.phone)));
   r.use("/admin", (req, _res, next) => {
     if (!req.user) fail(401, "Masuk dulu untuk membuka panel admin.");
     if (!isAdmin(req.user)) fail(403, "Hanya admin yang bisa membuka panel ini.");
@@ -50,7 +51,7 @@ export default function adminRoutes(r, { s }) {
     const rank = { admin: 0, moderator: 1 };
     if (!q && !role) list.sort((a, b) => (rank[a.role] ?? 2) - (rank[b.role] ?? 2));
     res.json(list.map((u) => ({
-      id: sid(u._id), name: u.name || "", city: u.city || "", role: u.role || "anggota",
+      id: sid(u._id), name: u.name || "", city: u.city || "", role: u.role || "anggota", owner: isOwner(u),
       provider: u.provider, contact: u.phone ? "+" + u.phone.replace(/^\+/, "") : u.email || "",
       created_at: u.created_at, post_count: posts.get(String(u._id)) || 0,
       restriction: effRestriction(restr.get(String(u._id))),
@@ -64,6 +65,7 @@ export default function adminRoutes(r, { s }) {
     if (target.equals(req.user._id)) fail(400, "Kamu tidak bisa mengubah peranmu sendiri. Minta admin lain.");
     const before = await s.users.findOne({ _id: target });
     if (!before) fail(404, "Akun tidak ditemukan.");
+    if (isOwner(before)) fail(400, "Pemilik posko selalu admin. Perannya tidak bisa diubah.");
     if ((before.role || "anggota") === role) return res.json({ id: sid(target), role });
     await s.users.updateOne({ _id: target }, { $set: { role } });
     await s.modActions.insertOne({

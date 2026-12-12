@@ -43,9 +43,12 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
     if (!phone) fail(400, "Nomor WhatsApp tidak valid.");
     if (!allow(`otpv-ip:${req.clientIp}`, 60, 3600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
     await otp.verify(phone, String(req.body?.code || ""));
+    const owner = cfg.owners.includes(phone);
     const u = await s.users.findOneAndUpdate(
       { phone },
-      { $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, role: "anggota", created_at: new Date() } },
+      owner
+        ? { $set: { role: "admin", owner: true }, $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, created_at: new Date() } }
+        : { $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, role: "anggota", created_at: new Date() } },
       { upsert: true, returnDocument: "after" },
     );
     await startSession(req, res, u._id);

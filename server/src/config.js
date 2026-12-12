@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { normPhone } from "./otp.js";
 
 // .env di folder server/ (opsional; di hosting biasanya diisi lewat dashboard)
 try { process.loadEnvFile(fileURLToPath(new URL("../.env", import.meta.url))); } catch {}
@@ -26,6 +27,8 @@ export function loadConfig(env = process.env) {
       twilio: { sid: env.TWILIO_ACCOUNT_SID || "", token: env.TWILIO_AUTH_TOKEN || "", verifySid: env.TWILIO_VERIFY_SID || "" },
     },
     // Vercel (atau CDN lain) di depan server: header rahasia membuktikan permintaan datang lewat proxy itu
+    // Pemilik posko: nomor WA yang selalu admin dan tidak bisa diturunkan perannya
+    owners: (env.OWNER_PHONES || "").split(",").map(normPhone).filter(Boolean),
     originSecret: env.ORIGIN_SECRET || "",
     extraOrigins: (env.EXTRA_PUBLIC_URLS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean),
     vapid: { publicKey: env.VAPID_PUBLIC_KEY || "", privateKey: env.VAPID_PRIVATE_KEY || "", subject: env.VAPID_SUBJECT || "mailto:admin@example.com" },

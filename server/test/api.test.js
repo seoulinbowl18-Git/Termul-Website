@@ -36,6 +36,7 @@ before(async () => {
     OTP_PROVIDER: "console", PUBLIC_URL: "http://localhost", GOOGLE_CLIENT_ID: "gid", GOOGLE_CLIENT_SECRET: "gsecret",
     GOOGLE_TOKEN_URL: "https://google.test/token", VAPID_PUBLIC_KEY: vapid.pub, VAPID_PRIVATE_KEY: vapid.priv,
     ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/, https://member.termul.test",
+    OWNER_PHONES: "0812 7000 0009",
   });
   s = await connect(cfg);
   const quiet = { info() {}, error() {}, warn() {} };
@@ -350,6 +351,17 @@ test("panel admin: hanya admin, statistik, cari, atur peran", async () => {
   const hist = await boss.call("GET", "/api/mod/history");
   assert.ok(hist.body.some((a) => a.decision === "peran"));
   assert.equal((await boss.call("GET", "/api/mod/queue")).status, 200, "admin juga moderator");
+});
+
+test("pemilik: otomatis admin saat masuk, perannya terkunci", async () => {
+  const owner = await login("0812-7000-0009", "Pemilik");
+  assert.equal((await s.users.findOne({ phone: "6281270000009" })).role, "admin");
+  assert.equal((await owner.call("GET", "/api/admin/stats")).status, 200);
+  const adm = await login("0812 7000 0010", "Admin Lain");
+  await s.users.updateOne({ phone: "6281270000010" }, { $set: { role: "admin" } });
+  const row = (await adm.call("GET", "/api/admin/users?q=Pemilik")).body.find((u) => u.id === owner.id);
+  assert.equal(row.owner, true);
+  assert.equal((await adm.call("POST", "/api/admin/role", { user: owner.id, role: "anggota" })).status, 400, "pemilik tidak bisa diturunkan");
 });
 
 test("subdomain: api.* (CORS, /v1, dokumentasi), moderator.* dan admin.*, alamat Google per subdomain", async () => {

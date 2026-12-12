@@ -54,13 +54,13 @@ function userRow(u) {
   return `<li class="adm__u" data-id="${esc(u.id)}">
     ${avatarHTML(u)}
     <div class="adm__who">
-      <p class="adm__name">${esc(u.name || "Tanpa nama")}${self ? ' <span class="adm__you">Kamu</span>' : ""}</p>
+      <p class="adm__name">${esc(u.name || "Tanpa nama")}${u.owner ? ' <span class="adm__you adm__owner">Pemilik</span>' : ""}${self ? ' <span class="adm__you">Kamu</span>' : ""}</p>
       <p class="adm__meta">${[u.city, u.contact, `${fmtN(u.post_count || 0)} kiriman`, u.created_at ? `gabung ${timeAgo(u.created_at)}` : ""].filter(Boolean).map(esc).join(" · ")}</p>
       ${r ? `<p class="adm__restr">${r.status === "diblokir" ? "Diblokir" : "Dibisukan"}</p>` : ""}
     </div>
     <div class="adm__set">
       <label class="sr-only" for="role-${esc(u.id)}">Peran ${esc(u.name || "anggota")}</label>
-      <select id="role-${esc(u.id)}" class="adm__select" data-was="${u.role}" ${self ? "disabled" : ""}>
+      <select id="role-${esc(u.id)}" class="adm__select" data-was="${u.role}" ${self || u.owner ? "disabled" : ""}>
         ${Object.entries(ROLE_LABEL).map(([k, l]) => `<option value="${k}" ${k === u.role ? "selected" : ""}>${l}</option>`).join("")}
       </select>
       <button class="btn btn--primary btn--sm adm__save" hidden>Simpan</button>

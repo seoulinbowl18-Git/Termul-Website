@@ -6,6 +6,7 @@ const cfg = loadConfig();
 configProblems(cfg).forEach((m) => console.warn("⚠ " + m));
 
 const s = await connect(cfg);
+if (cfg.owners.length) await s.users.updateMany({ phone: { $in: cfg.owners } }, { $set: { role: "admin", owner: true } });
 const app = createApp(s, cfg);
 
 // bersihkan unggahan yang tidak jadi dipakai (lebih dari 1 hari tanpa kiriman)
