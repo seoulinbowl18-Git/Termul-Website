@@ -960,3 +960,7 @@ a.me__name { display: block; }
 .share__img { width: 100%; margin-top: 12px; }
 .share__img[hidden] { display: none; }
 .instcard__icon, .instbar__icon { background: url("icons/mark.svg") center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0; }
+/* ikon clay 3D di bilah bawah HP */
+.bottombar__clay { width: 34px; height: 34px; margin: -6px 0 -2px; object-fit: contain; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), filter .2s; filter: saturate(.75) opacity(.8); }
+.bottombar button.is-active .bottombar__clay { transform: translateY(-2px) scale(1.12); filter: none; }
+@media (prefers-reduced-motion: reduce) { .bottombar__clay { transition: none; } }
