@@ -178,6 +178,7 @@ Angka di profil hanya menghitung konten yang tampil di feed, jadi kiriman yang d
 - Akun yang masuk lewat Google tidak mendapat kartu, karena nomor WA-nya belum dipastikan dengan kode OTP.
 - QR berisi `https://ternakmulyono.my.id/?kartu=KODE`. KODE adalah 12 huruf acak, bukan nomor anggota, jadi kartu tidak bisa dipalsukan dengan menebak nomor urut. Siapa pun yang memindai bisa melihat nama, foto, posko, nomor, dan tanggal bergabung. Nomor WA tidak pernah ditampilkan.
 - Akun yang diblokir: kartunya tampil "Tidak berlaku" tanpa nama dan foto.
+- Kartu juga memuat **barcode garis Code 128** berisi nomor anggota (mis. `TM-000001`), untuk scanner kasir di meja pendaftaran. Scanner mengetik nomor itu; tempel di kolom cari panel admin untuk menemukan anggotanya.
 - Anggota bisa **Perbesar QR** (untuk dipindai di acara), **Simpan gambar kartu** (PNG 1011×638, ukuran KTP 300 dpi), dan **Ganti kode QR** (QR lama langsung tidak berlaku, nomor anggota tetap).
 - Admin bisa mencari anggota dengan nomor kartu, misalnya `TM-000012`.
 - API: `GET /api/cards/{kode}` (publik, juga `api.ternakmulyono.my.id/v1/cards/{kode}`), `POST /api/me/card/rotate`.

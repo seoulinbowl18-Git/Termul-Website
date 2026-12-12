@@ -36,6 +36,35 @@ export async function qrSVG(text, label = "Kode QR kartu anggota") {
   return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="${size}" height="${size}" style="fill:#fff;stroke:none"/><path d="${d}" style="fill:#141217;stroke:none"/></svg>`;
 }
 
+/* ---------- barcode garis Code 128 (set B) untuk scanner kasir ---------- */
+// lebar batang/spasi tiap simbol 0..105, lalu simbol stop
+const C128 = ("212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 " +
+  "123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 " +
+  "111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 " +
+  "231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 " +
+  "141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 " +
+  "124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 " +
+  "311141 411131 211412 211214 211232 2331112").split(" ");
+
+/** Batang Code 128-B: daftar [posisi, lebar] dalam satuan modul, plus lebar total (sudah termasuk zona sepi 10 modul). */
+export function code128(text) {
+  const vals = [...text].map((ch) => { const v = ch.charCodeAt(0) - 32; if (v < 0 || v > 94) throw new Error("Karakter barcode tidak didukung"); return v; });
+  const sum = vals.reduce((a, v, i) => a + v * (i + 1), 104);
+  const seq = [104, ...vals, sum % 103, 106];
+  const bars = [];
+  let x = 10;
+  for (const sym of seq) {
+    [...C128[sym]].forEach((w, i) => { w = +w; if (i % 2 === 0) bars.push([x, w]); x += w; });
+  }
+  return { bars, width: x + 10 };
+}
+
+export function barcodeSVG(text) {
+  const { bars, width } = code128(text);
+  const d = bars.map(([x, w]) => `M${x} 0h${w}v1h-${w}z`).join("");
+  return `<svg viewBox="0 0 ${width} 1" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barcode ${esc(text)}"><rect width="${width}" height="1" style="fill:#fff;stroke:none"/><path d="${d}" style="fill:#141217;stroke:none"/></svg>`;
+}
+
 /** Isi semua [data-qr] di dalam root. */
 export async function fillQR(root) {
   for (const el of root.querySelectorAll("[data-qr]")) {
@@ -65,9 +94,10 @@ export function memberCardHTML(u) {
           <div><dt>Anggota sejak</dt><dd>${esc(monthYear(c.since))}</dd></div>
         </dl>
         <button class="kartu__qr" data-card-zoom aria-label="Perbesar QR untuk dipindai"><span data-qr="${esc(cardURL(c.token))}"></span></button>
+        <div class="kartu__bar">${barcodeSVG(c.code)}</div>
       </div>
     </div>
-    <p class="kartu__note">Tunjukkan QR ini ke panitia atau sesama anggota. Siapa pun yang memindainya dengan kamera HP bisa memastikan kamu anggota ${BRAND}.</p>
+    <p class="kartu__note">Tunjukkan QR ini ke panitia atau sesama anggota. Siapa pun yang memindainya dengan kamera HP bisa memastikan kamu anggota ${BRAND}. Barcode garis berisi nomor anggotamu, untuk scanner di meja pendaftaran.</p>
     <div class="kartu__acts">
       <button class="btn btn--primary btn--sm" data-card-zoom>Perbesar QR</button>
       <button class="btn btn--ghost btn--sm" data-card-save>Simpan gambar kartu</button>
@@ -88,7 +118,8 @@ export function zoomHTML(u) {
   return `<p class="qrz__name">${esc(u.name || "Anggota")}</p>
     <p class="qrz__no">${esc(u.card.code)}</p>
     <div class="qrz__qr" data-qr="${esc(cardURL(u.card.token))}"></div>
-    <p class="qrz__hint">Naikkan kecerahan layar supaya QR mudah dipindai.</p>`;
+    <div class="qrz__bar">${barcodeSVG(u.card.code)}</div>
+    <p class="qrz__hint">Naikkan kecerahan layar supaya QR dan barcode mudah dipindai.</p>`;
 }
 
 /** Hasil cek kartu dari QR. r = jawaban server, atau { error }. */
@@ -196,12 +227,14 @@ async function drawCard(u, photo) {
   const tx = 262, tmax = 600 - tx;
   g.fillStyle = INK; const nm = fitText(g, u.name || "Anggota baru", tmax, 54, display); g.fillText(nm, tx, 300);
   g.fillStyle = RED; const pk = fitText(g, u.city ? `Posko ${u.city}` : "Anggota", tmax, 32, body, "700"); g.fillText(pk, tx, 346);
+  g.fillStyle = MUTED; g.font = `600 24px ${body}`; g.fillText(`Anggota sejak ${monthYear(c.since)}`, tx, 392);
 
-  // nomor dan tanggal
-  g.fillStyle = MUTED; g.font = `600 24px ${body}`;
-  g.fillText("No. anggota", 56, 494); g.fillText("Anggota sejak", 380, 494);
-  g.fillStyle = INK; g.font = `48px ${display}`; g.fillText(c.code, 56, 550);
-  g.font = `700 32px ${body}`; g.fillText(monthYear(c.since), 380, 546);
+  // nomor anggota dan barcode garisnya
+  g.fillStyle = MUTED; g.font = `600 24px ${body}`; g.fillText("No. anggota", 56, 466);
+  g.fillStyle = INK; g.font = `44px ${display}`; g.fillText(c.code, 56, 514);
+  const bc = code128(c.code), mod = Math.max(2, Math.floor(540 / bc.width)), by = 532, bhh = 74;
+  g.fillStyle = "#fff"; g.fillRect(56, by, bc.width * mod, bhh);
+  g.fillStyle = INK; for (const [x, w] of bc.bars) g.fillRect(56 + x * mod, by, w * mod, bhh);
 
   // QR dengan bingkai tebal dan bayangan keras
   const q = await makeQR(cardURL(c.token)), n = q.getModuleCount();
