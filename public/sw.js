@@ -1,9 +1,9 @@
 /* Termul service worker: aplikasi yang bisa dipasang (PWA), halaman offline, dan notifikasi push.
    Halaman, kode (HTML/JS/CSS), dan data /api selalu diambil dari jaringan supaya tidak pernah basi.
    Yang disimpan hanya halaman offline, ikon, gambar statis, dan huruf. */
-const CACHE = "termul-v1";
+const CACHE = "termul-v2";
 // Ganti nomor CACHE setiap kali gambar di icons/ atau images/ diganti.
-const SHELL = ["offline.html", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png"];
+const SHELL = ["offline.html", "icons/mark.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FF6A13">
 <title>Termul · Tidak ada sinyal</title>
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/mark.svg">
 <style>
   :root { --tinta:#141217; --tang:#FF6A13; --kertas:#FFFDF9; --lantai:#FFF5EA; --kuning:#FFE15A; }
   * { box-sizing: border-box; }
@@ -13,9 +13,7 @@
     font: 400 1rem/1.5 "Gabarito", system-ui, sans-serif; color:var(--tinta); }
   .box { max-width: 380px; width:100%; background:var(--kertas); border:2.5px solid var(--tinta); border-radius:22px;
     box-shadow: 6px 6px 0 var(--tinta); padding: 28px 24px 24px; text-align:center; }
-  .stamp { width:72px; height:72px; margin: 0 auto 18px; border:3px solid var(--tinta); border-radius:16px; box-shadow:4px 4px 0 var(--tinta);
-    background: repeating-linear-gradient(90deg, rgb(200 16 46 / .82) 0 13px, transparent 0 26px),
-      repeating-linear-gradient(0deg, rgb(27 42 107 / .78) 0 13px, transparent 0 26px), #fff; }
+  .stamp { display:block; width:76px; height:76px; margin: 0 auto 18px; }
   h1 { font: 400 1.75rem/1.1 "Bagel Fat One", "Gabarito", sans-serif; margin: 0 0 10px; }
   p { margin: 0 0 20px; color:#4a4550; }
   button { font: 800 1rem "Gabarito", system-ui, sans-serif; color:var(--tinta); background:var(--kuning); border:2.5px solid var(--tinta);
@@ -26,7 +24,7 @@
 </head>
 <body>
   <main class="box">
-    <div class="stamp" aria-hidden="true"></div>
+    <img class="stamp" src="icons/mark.svg" alt="">
     <h1>Lagi tidak ada sinyal</h1>
     <p>Termul butuh internet untuk memuat kiriman. Sambungkan data atau Wi‑Fi, lalu coba lagi.</p>
     <button type="button" onclick="location.reload()">Coba lagi</button>

@@ -949,3 +949,14 @@ a.me__name { display: block; }
 .inst__note { margin: 0; font-size: var(--t-xs); color: var(--tinta-3); }
 .inst__copy { margin-top: 2px; }
 .inst > :last-child { margin-bottom: 0; }
+
+/* ---------------- Ikon Termul (stempel oranye) ---------------- */
+.brand__stamp, .holo__stamp { background: url("icons/mark.svg") center / contain no-repeat; border: 0 !important; border-radius: 0; }
+.brand__stamp { width: 34px; height: 34px; }
+.kartu__mark { width: 28px; height: 28px; align-self: center; }
+.btn--share { background: var(--kuning); border: 2.5px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta); font-weight: 800; color: var(--tinta); }
+.btn--share:hover { background: #FFD43A; }
+.btn--share:active { transform: translate(3px, 3px); box-shadow: none; }
+.share__img { width: 100%; margin-top: 12px; }
+.share__img[hidden] { display: none; }
+.instcard__icon, .instbar__icon { background: url("icons/mark.svg") center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0; }

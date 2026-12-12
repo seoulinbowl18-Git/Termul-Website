@@ -6,7 +6,7 @@ import { isModRole,
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
 import { bindInstall, canInstall } from "./install.js";
 import { initHero } from "./hero.js";
-import { memberCardHTML, noCardHTML, zoomHTML, verifyHTML, fillQR, cardPNG } from "./kartu.js";
+import { memberCardHTML, noCardHTML, zoomHTML, verifyHTML, fillQR, cardPNG, BRAND } from "./kartu.js";
 
 const heroCtl = initHero(document.getElementById("hero"), { onOpen: (id) => goToPost(id) });
 
@@ -553,11 +553,12 @@ function watchVersion() {
 }
 
 /* ---------------- Share ---------------- */
-let sharing = null;
+let sharing = null, shareUrl = "";
 function postLink(p) { return `${location.origin}${location.pathname}?post=${encodeURIComponent(p.id)}`; }
 async function sharePost(p) {
   sharing = p;
-  const url = postLink(p);
+  const url = shareUrl = postLink(p);
+  $("#shareTitle").textContent = "Bagikan kiriman"; $("#shareImg").hidden = true;
   const text = `${(p.body || "Lihat kiriman ini di Termul").slice(0, 180)}${(p.body || "").length > 180 ? "…" : ""}`;
   $("#sharePreview").textContent = text;
   $("#shareWa").href = `https://wa.me/?text=${encodeURIComponent(text + "\n\n" + url)}`;
@@ -686,6 +687,33 @@ function renderMemberCard() {
   fillQR(el);
 }
 
+/** Bagikan kartu: di HP lewat menu bagikan bawaan (gambar kartu + ajakan), di laptop lewat jendela bagikan. */
+async function shareCard(btn) {
+  const u = state.user; if (!u?.card) return;
+  const url = profileLink(u.id);
+  const text = `Aku resmi jadi anggota ${BRAND} dengan nomor ${u.card.code}. Ayo gabung di Termul, posko online pendukung Jokowi.`;
+  btn.disabled = true;
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      let file = null;
+      try { file = new File([await cardPNG(u)], `kartu-anggota-${u.card.code}.png`, { type: "image/png" }); } catch {}
+      const withFile = file && navigator.canShare?.({ files: [file] });
+      try {
+        await navigator.share(withFile ? { files: [file], title: `Kartu anggota ${BRAND}`, text: `${text}\n${url}` } : { title: `Kartu anggota ${BRAND}`, text, url });
+        return;
+      } catch (e) { if (e.name === "AbortError") return; }
+    }
+    sharing = null; shareUrl = url;
+    $("#shareTitle").textContent = "Bagikan kartu anggota";
+    $("#sharePreview").textContent = text;
+    $("#shareWa").href = `https://wa.me/?text=${encodeURIComponent(text + "\n\n" + url)}`;
+    $("#shareX").href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+    $("#shareFb").href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+    $("#shareImg").hidden = false;
+    $("#shareDialog").showModal();
+  } finally { btn.disabled = false; }
+}
+
 async function saveCard(btn) {
   const u = state.user; if (!u?.card) return;
   btn.disabled = true;
@@ -721,6 +749,8 @@ function bindCard() {
       fillQR($("#qrInner"));
       $("#qrDialog").showModal();
     }
+    const sh = e.target.closest("[data-card-share]");
+    if (sh) shareCard(sh);
     const sv = e.target.closest("[data-card-save]");
     if (sv) saveCard(sv);
     const rt = e.target.closest("[data-card-rotate]");
@@ -998,8 +1028,9 @@ function bindGlobal() {
   $("#fabPost").onclick = focusComposer;
 
   ["shareWa", "shareX", "shareFb"].forEach((id) => $("#" + id).addEventListener("click", () => { countShare(); $("#shareDialog").close(); }));
+  $("#shareImg").onclick = (e) => saveCard(e.currentTarget);
   $("#shareCopy").onclick = async () => {
-    try { await navigator.clipboard.writeText(postLink(sharing)); toast("Tautan disalin."); countShare(); $("#shareDialog").close(); }
+    try { await navigator.clipboard.writeText(shareUrl); toast("Tautan disalin."); countShare(); $("#shareDialog").close(); }
     catch { toast("Tidak bisa menyalin otomatis. Salin dari bilah alamat."); }
   };
   [authDlg(), $("#shareDialog"), $("#reportDialog")].forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));

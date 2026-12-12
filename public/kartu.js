@@ -2,7 +2,7 @@
 import { CFG, esc, initials, avatarHTML } from "./core.js";
 
 const monthYear = (iso) => new Date(iso).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-const BRAND = "Ternak Mulyono";
+export const BRAND = "Ternak Mulyono";
 
 /** Alamat yang dibuka saat QR dipindai. Selalu ke alamat utama, supaya QR tetap berlaku di mana pun kartu dibuka. */
 export function cardURL(token) {
@@ -80,7 +80,7 @@ export function memberCardHTML(u) {
   const c = u.card;
   return `<div class="kartu__card">
       <div class="kartu__band" aria-hidden="true"></div>
-      <p class="kartu__brand">${BRAND}<small>Kartu anggota</small></p>
+      <p class="kartu__brand"><img class="kartu__mark" src="icons/mark.svg" alt="">${BRAND}<small>Kartu anggota</small></p>
       <div class="kartu__main">
         <div class="kartu__who">
           ${avatarHTML(u, "kartu__ava")}
@@ -100,6 +100,7 @@ export function memberCardHTML(u) {
     <p class="kartu__note">Tunjukkan QR ini ke panitia atau sesama anggota. Siapa pun yang memindainya dengan kamera HP bisa memastikan kamu anggota ${BRAND}. Barcode garis berisi nomor anggotamu, untuk scanner di meja pendaftaran.</p>
     <div class="kartu__acts">
       <button class="btn btn--primary btn--sm" data-card-zoom>Perbesar QR</button>
+      <button class="btn btn--share btn--sm" data-card-share>Bagikan kartu</button>
       <button class="btn btn--ghost btn--sm" data-card-save>Simpan gambar kartu</button>
       <button class="btn btn--ghost btn--sm" data-card-rotate>Ganti kode QR</button>
     </div>`;
@@ -209,8 +210,11 @@ async function drawCard(u, photo) {
 
   // merek
   g.fillStyle = INK; g.textBaseline = "alphabetic";
-  g.font = `44px ${display}`; g.fillText(BRAND, 56, 168);
-  g.font = `600 26px ${body}`; g.fillStyle = MUTED; g.fillText("Kartu anggota", 56, 204);
+  const mark = await loadImg("icons/mark.svg");
+  const bx = mark ? 140 : 56;
+  if (mark) g.drawImage(mark, 56, 128, 70, 70);
+  g.font = `44px ${display}`; g.fillText(BRAND, bx, 168);
+  g.font = `600 26px ${body}`; g.fillStyle = MUTED; g.fillText("Kartu anggota", bx, 204);
 
   // foto
   const px = 56, py = 246, ps = 176;
