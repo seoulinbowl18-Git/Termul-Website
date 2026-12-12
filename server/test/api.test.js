@@ -51,7 +51,7 @@ before(async () => {
     OTP_PROVIDER: "console", PUBLIC_URL: "http://localhost", GOOGLE_CLIENT_ID: "gid", GOOGLE_CLIENT_SECRET: "gsecret",
     GOOGLE_TOKEN_URL: "https://google.test/token", VAPID_PUBLIC_KEY: vapid.pub, VAPID_PRIVATE_KEY: vapid.priv,
     ORIGIN_SECRET: "rahasia-tes", EXTRA_PUBLIC_URLS: "https://termul.vercel.app/, https://member.termul.test",
-    OWNER_PHONES: "0812 7000 0009",
+    OWNER_PHONES: "0812 7000 0009", CANONICAL_URL: "https://termul.test/",
     FIREBASE_API_KEY: "AIza-tes", FIREBASE_PROJECT_ID: "termul-tes", FIREBASE_APP_ID: "1:2:web:3", FIREBASE_CERT_URL: "https://certs.test/firebase",
   });
   s = await connect(cfg);
@@ -481,7 +481,12 @@ test("subdomain: api.* (CORS, /v1, dokumentasi), moderator.* dan admin.*, alamat
   assert.equal((await at("member.termul.test", "/api/posts")).headers.get("access-control-allow-origin"), null, "CORS hanya di api.*");
   assert.match(await (await at("moderator.termul.test", "/")).text(), /Panel moderator/);
   assert.match(await (await at("admin.termul.test", "/")).text(), /Panel admin/);
-  assert.match(await (await at("member.termul.test", "/")).text(), /Cerita\./);
+  assert.match(await (await at("termul.test", "/")).text(), /Cerita\./);
+  const moved = await at("member.termul.test", "/?u=abc");
+  assert.equal(moved.status, 301, "member.* dialihkan ke alamat utama");
+  assert.equal(moved.headers.get("location"), "https://termul.test/?u=abc");
+  assert.equal((await at("member.termul.test", "/api/posts")).status, 200, "API di member.* tetap jalan");
+  assert.match(await (await at("api.termul.test", "/config.js")).text(), /"HOME_URL":"https:\/\/termul.test\/"/);
 
   const g = await at("member.termul.test", "/api/auth/google");
   assert.match(decodeURIComponent(g.headers.get("location")), /redirect_uri=https:\/\/member\.termul\.test\/api\/auth\/google\/callback/);

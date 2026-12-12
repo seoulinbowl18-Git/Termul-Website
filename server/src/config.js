@@ -29,6 +29,8 @@ export function loadConfig(env = process.env) {
     // Vercel (atau CDN lain) di depan server: header rahasia membuktikan permintaan datang lewat proxy itu
     // Pemilik posko: nomor WA yang selalu admin dan tidak bisa diturunkan perannya
     owners: (env.OWNER_PHONES || "").split(",").map(normPhone).filter(Boolean),
+    // Alamat utama situs (mis. https://ternakmulyono.my.id). Bila diisi, halaman di member.* dialihkan ke sini.
+    canonicalUrl: (env.CANONICAL_URL || "").replace(/\/+$/, ""),
     originSecret: env.ORIGIN_SECRET || "",
     extraOrigins: (env.EXTRA_PUBLIC_URLS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean),
     // Login Google lewat Firebase Authentication (konfigurasi web Firebase, bukan rahasia)

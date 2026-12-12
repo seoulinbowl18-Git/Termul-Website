@@ -684,7 +684,8 @@ export function avatarHTML(person = {}, cls = "") {
 }
 
 /** Halaman feed. Di subdomain moderator./admin./api. arahkan ke member. di domain yang sama. */
-const HOME = /^(moderator|admin|api)\./.test(location.hostname) ? `${location.protocol}//${location.hostname.replace(/^[a-z]+\./, "member.")}/` : "./";
+const HOME = !/^(moderator|admin|api)\./.test(location.hostname) ? "./"
+  : CFG.HOME_URL || `${location.protocol}//${location.hostname.replace(/^[a-z]+\./, "member.")}/`;
 const isModRole = (u) => u?.role === "moderator" || u?.role === "admin";
 
 export { HOME, isModRole, CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, uid, fmtN, initials, avaTone, timeAgo, richText, normPhone, toast, compressImage };
