@@ -1,7 +1,7 @@
 /* Termul — panel admin: angka ringkas dan pengaturan peran */
-import { HOME, $, $$, esc, fmtN, timeAgo, toast, avatarHTML, createBackend } from "./core.js";
+import { HOME, $, $$, esc, fmtN, timeAgo, toast, avatarHTML, createBackend, maskPhone, rupiah } from "./core.js";
 
-const st = { api: null, user: null, q: "", role: "", users: [], seq: 0 };
+const st = { api: null, user: null, q: "", role: "", users: [], seq: 0, und: null, arming: false, rolling: false };
 const ROLE_LABEL = { anggota: "Anggota", moderator: "Moderator", admin: "Admin" };
 const STATS = [
   ["members", "Anggota", "new_members_7d", "baru minggu ini"],
@@ -116,6 +116,7 @@ function bind() {
   st.api = await createBackend();
   document.querySelectorAll('a[href="./"]').forEach((a) => { a.href = HOME; });
   bind();
+  bindUnd();
   let ready = false;
   st.api.onAuth((user) => {
     const changed = (user?.id || null) !== (st.user?.id || null) || user?.role !== st.user?.role;
@@ -128,6 +129,128 @@ function bind() {
     $("#gate").hidden = true;
     $("#admShell").hidden = false;
     loadStats();
+    loadUnd();
     loadUsers();
   });
 })();
+
+
+/* ---------------- Undian arisan ---------------- */
+const num = (n) => Number(n || 0).toLocaleString("id-ID");
+const fmtTime = (iso) => new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function undStatusHTML(d) {
+  const pct = Math.min(100, Math.round((d.members / d.target) * 100));
+  return `<p class="und__count"><b>${num(d.members)}</b> dari ${num(d.target)} anggota</p>
+    <div class="und__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${d.target}" aria-valuenow="${d.members}" aria-label="Anggota terdaftar"><span style="width:${pct}%"></span></div>
+    <p class="und__state ${d.active ? "is-on" : ""}">${d.active ? "Undian aktif. Siap dikocok." : `Undian terbuka setelah ${num(d.target)} anggota. Kurang ${num(d.target - d.members)} lagi.`}</p>
+    <dl class="und__facts">
+      <div><dt>Peserta</dt><dd>${num(d.eligible)} nomor WA</dd></div>
+      ${d.prizes.map((p) => `<div><dt>Hadiah ke-${p.rank}</dt><dd>${rupiah(p.amount)}</dd></div>`).join("")}
+    </dl>
+    <p class="und__fine">Peserta: anggota dengan nomor WhatsApp terverifikasi, 1 nomor = 1 tiket. Admin dan akun yang diblokir tidak ikut. Pemenang ke-1 tidak bisa terpilih lagi di putaran yang sama.</p>`;
+}
+
+function undActsHTML() {
+  const d = st.und;
+  if (st.rolling) return `<p class="und__busy">Mengocok…</p>`;
+  if (!d.active) return `<button class="btn btn--primary" disabled>Kocok undian</button><p class="und__note">Tombol menyala otomatis saat anggota mencapai ${num(d.target)}.</p>`;
+  if (st.arming) return `<p class="und__ask">Kocok sekarang? Hasilnya langsung tersimpan dan tampil di halaman depan, tidak bisa dibatalkan.</p>
+    <div class="und__row"><button class="btn btn--primary" data-und="go">Ya, kocok sekarang</button><button class="btn btn--ghost" data-und="cancel">Batal</button></div>`;
+  return `<button class="btn btn--primary" data-und="arm">Kocok undian</button>`;
+}
+
+function winnerRow(d, w) {
+  const sent = w.status === "terkirim";
+  return `<li class="und__w">
+    <span class="und__rank">${w.rank}</span>
+    <div class="und__wwho"><p class="und__wname">${esc(w.name || "Anggota")}${w.member_code ? ` <small>${esc(w.member_code)}</small>` : ""}</p>
+      <p class="und__wmeta">${[w.phone, w.city].filter(Boolean).map(esc).join(" · ")}</p></div>
+    <span class="und__prize">${rupiah(w.prize)}</span>
+    <div class="und__wst">
+      <span class="und__pill ${sent ? "is-sent" : ""}">${sent ? `Terkirim${w.sent_at ? " " + esc(timeAgo(w.sent_at)) : ""}` : "Belum dikirim"}</span>
+      <button class="btn btn--ghost btn--sm" data-und-status="${sent ? "belum dikirim" : "terkirim"}" data-round="${d.round}" data-rank="${w.rank}">${sent ? "Batalkan" : "Tandai terkirim"}</button>
+    </div>
+  </li>`;
+}
+
+function undHistoryHTML(d) {
+  if (!d.draws.length) return `<p class="adm__none und__none">Belum ada undian.</p>`;
+  return d.draws.map((x) => `<article class="und__round">
+      <header><h4>Putaran ${x.round}</h4><p>${esc(fmtTime(x.drawn_at))} · ${num(x.pool_size)} peserta${x.drawn_by ? ` · dikocok ${esc(x.drawn_by)}` : ""}</p></header>
+      <ol class="und__ws">${x.winners.map((w) => winnerRow(x, w)).join("")}</ol>
+    </article>`).join("");
+}
+
+function renderUnd() {
+  const d = st.und; if (!d) return;
+  $("#undStatus").innerHTML = undStatusHTML(d);
+  $("#undActs").innerHTML = undActsHTML();
+  $("#undHistory").innerHTML = undHistoryHTML(d);
+}
+
+async function loadUnd() {
+  try { st.und = await st.api.adminRaffle(); renderUnd(); }
+  catch (e) { $("#undStatus").innerHTML = `<p class="adm__err">${esc(e.message || "Data undian gagal dimuat.")}</p>`; }
+}
+
+/** Angka berputar lalu berhenti di nomor (tersamar) pemenang. Hanya efek tampilan: pemenang sudah ditentukan server. */
+function roll(el, finalText, ms) {
+  return new Promise((res) => {
+    if (reduceMotion()) { el.textContent = finalText; return res(); }
+    const t0 = performance.now();
+    const tick = (now) => {
+      const k = (now - t0) / ms;
+      if (k >= 1) { el.textContent = finalText; return res(); }
+      el.textContent = [...finalText].map((ch, i) => /\d/.test(ch) && i / finalText.length > k * 1.2 - 0.2 ? String(Math.floor(Math.random() * 10)) : ch).join("");
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function draw() {
+  st.arming = false; st.rolling = true; renderUnd();
+  const can = $("#undCan"), box = $("#undReveal");
+  box.innerHTML = "";
+  can.classList.add("is-shaking");
+  let r;
+  try {
+    [r] = await Promise.all([st.api.adminDraw(), new Promise((ok) => setTimeout(ok, reduceMotion() ? 0 : 1400))]);
+  } catch (e) {
+    can.classList.remove("is-shaking"); st.rolling = false; renderUnd();
+    return toast(esc(e.message || "Undian gagal dikocok."));
+  }
+  can.classList.remove("is-shaking");
+  for (const w of r.draw.winners) {
+    const card = document.createElement("div");
+    card.className = "und__win und__win--" + w.rank;
+    card.innerHTML = `<p class="und__wl">Pemenang ke-${w.rank} · ${rupiah(w.prize)}</p><p class="und__num">0000****0000</p><p class="und__wn"></p>`;
+    box.append(card);
+    await roll(card.querySelector(".und__num"), w.phone_masked || maskPhone(w.phone), 1600);
+    card.querySelector(".und__wn").textContent = [w.name, w.city].filter(Boolean).join(", ");
+    card.classList.add("is-done");
+  }
+  st.und = r.state; st.rolling = false; renderUnd();
+  toast(`Putaran ${r.draw.round} selesai. Hasil tersimpan di riwayat.`);
+}
+
+function bindUnd() {
+  document.addEventListener("click", async (e) => {
+    const a = e.target.closest("[data-und]");
+    if (a) {
+      const k = a.dataset.und;
+      if (k === "arm") { st.arming = true; renderUnd(); $("[data-und='go']")?.focus(); }
+      else if (k === "cancel") { st.arming = false; renderUnd(); }
+      else if (k === "go") draw();
+      return;
+    }
+    const b = e.target.closest("[data-und-status]");
+    if (b) {
+      b.disabled = true;
+      try { st.und = await st.api.adminRaffleStatus(Number(b.dataset.round), Number(b.dataset.rank), b.dataset.undStatus); renderUnd(); toast(b.dataset.undStatus === "terkirim" ? "Ditandai terkirim." : "Status dikembalikan ke belum dikirim."); }
+      catch (err) { b.disabled = false; toast(esc(err.message || "Status gagal disimpan.")); }
+    }
+  });
+}

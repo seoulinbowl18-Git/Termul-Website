@@ -603,3 +603,83 @@ test("hubungkan WhatsApp ke akun Google: OTP, kartu jadi, nomor milik akun lain 
   const chk = await client().call("GET", "/api/cards/" + me.card.token);
   assert.deepEqual([chk.body.status, chk.body.name], ["aktif", "Gina Google"]);
 });
+
+/** Masuk dari "jaringan" lain supaya batas OTP per jaringan dari tes sebelumnya tidak ikut terhitung. */
+async function loginFrom(ip, phone, name) {
+  const c = client(), h = { "x-origin-secret": "rahasia-tes", "x-real-ip": ip };
+  const sent = await c.call("POST", "/api/auth/otp/send", { phone }, h);
+  assert.equal(sent.status, 200, JSON.stringify(sent.body));
+  const v = await c.call("POST", "/api/auth/otp/verify", { phone, code: sent.body.dev_code }, h);
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  if (name) assert.equal((await c.call("PATCH", "/api/me", { name, city: "Solo" })).status, 200);
+  c.id = v.body.user.id;
+  return c;
+}
+
+test("undian ala arisan: terkunci sebelum 1.000 anggota, 2 pemenang berbeda, nomor disamarkan untuk publik", async () => {
+  const admin = await loginFrom("10.9.0.1", "0812 7000 0100", "Admin Undian");
+  await s.users.updateOne({ phone: "6281270000100" }, { $set: { role: "admin" } });
+  const pub = client();
+  const before = await pub.call("GET", "/api/undian");
+  assert.equal(before.status, 200);
+  assert.equal(before.body.target, 1000);
+  assert.equal(before.body.active, before.body.members >= 1000);
+  assert.deepEqual(before.body.prizes.map((p) => p.amount), [200000, 100000]);
+  assert.equal((await pub.call("POST", "/api/admin/undian", { confirm: "KOCOK" })).status, 401, "tamu tidak bisa mengocok");
+  const member = await loginFrom("10.9.0.2", "0812 7000 0101", "Anggota Biasa");
+  assert.equal((await member.call("GET", "/api/admin/undian")).status, 403, "anggota tidak bisa membuka panel undian");
+  const locked = await admin.call("POST", "/api/admin/undian", { confirm: "KOCOK" });
+  assert.equal(locked.status, 400, "belum 1.000 anggota");
+  assert.match(locked.body.error, /1\.000 anggota/);
+
+  // isi sampai lewat 1.000: sebagian akun Google tanpa WA (tidak ikut), satu akun diblokir (tidak ikut)
+  const now = new Date(), need = 1000 - (await s.users.countDocuments({}));
+  const docs = Array.from({ length: need + 5 }, (_, i) => i % 4 === 0
+    ? { name: "Google " + i, provider: "google", google_sub: "g-raffle-" + i, created_at: now }
+    : { name: "Peserta " + i, city: "Kota " + i, provider: "phone", phone: String(6289900000000 + i), created_at: now });
+  await s.users.insertMany(docs);
+  const blocked = await s.users.findOne({ phone: String(6289900000001) });
+  await s.restrictions.insertOne({ _id: blocked._id, status: "diblokir", reason: "tes", created_at: now });
+  const ready = await admin.call("GET", "/api/admin/undian");
+  assert.equal(ready.body.active, true);
+  const banned = (await s.restrictions.find({ status: "diblokir" }).toArray()).map((x) => x._id);
+  const expected = await s.users.countDocuments({ phone: { $type: "string" }, role: { $ne: "admin" }, _id: { $nin: banned } });
+  assert.equal(ready.body.eligible, expected, "peserta = akun ber-WA, bukan admin, tidak diblokir");
+
+  assert.equal((await admin.call("POST", "/api/admin/undian", {})).status, 400, "butuh konfirmasi");
+  const rounds = [];
+  for (let i = 0; i < 3; i++) {
+    const r = await admin.call("POST", "/api/admin/undian", { confirm: "KOCOK" });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const [w1, w2] = r.body.draw.winners;
+    assert.equal(w1.rank, 1); assert.equal(w1.prize, 200000); assert.equal(w2.prize, 100000);
+    assert.notEqual(w1.user_id, w2.user_id, "pemenang 1 tidak terpilih lagi");
+    assert.notEqual(w1.phone, w2.phone);
+    for (const w of [w1, w2]) {
+      const u = await s.users.findOne({ phone: w.phone.slice(1) });
+      assert.ok(u && u.role !== "admin" && !banned.some((x) => x.equals(u._id)), "pemenang memenuhi syarat");
+      assert.equal(w.status, "belum dikirim");
+    }
+    assert.equal(r.body.draw.pool_size, expected);
+    rounds.push(r.body.draw.round);
+  }
+  assert.deepEqual(rounds, [rounds[0], rounds[0] + 1, rounds[0] + 2], "putaran bernomor urut");
+
+  const open = (await pub.call("GET", "/api/undian")).body;
+  const w = open.draws[0].winners[0];
+  assert.match(w.phone_masked, /^08\d{2}\*{4}\d{4}$/);
+  assert.equal(w.phone, undefined, "nomor lengkap tidak tampil untuk publik");
+  assert.equal(w.user_id, undefined);
+  assert.equal(JSON.stringify(open).includes("62899"), false, "tidak ada nomor lengkap di jawaban publik");
+
+  const last = rounds[2];
+  assert.equal((await member.call("PATCH", `/api/admin/undian/${last}/1`, { status: "terkirim" })).status, 403);
+  assert.equal((await admin.call("PATCH", `/api/admin/undian/${last}/1`, { status: "hilang" })).status, 400);
+  const sent = await admin.call("PATCH", `/api/admin/undian/${last}/1`, { status: "terkirim", note: "Transfer DANA" });
+  assert.equal(sent.status, 200);
+  const d = sent.body.draws.find((x) => x.round === last);
+  assert.equal(d.winners[0].status, "terkirim"); assert.ok(d.winners[0].sent_at); assert.equal(d.winners[0].note, "Transfer DANA");
+  assert.equal(d.winners[1].status, "belum dikirim");
+  assert.equal((await pub.call("GET", "/api/undian")).body.draws[0].winners[0].status, "terkirim", "status kiriman ikut tampil di riwayat publik");
+  assert.equal((await admin.call("PATCH", `/api/admin/undian/999/1`, { status: "terkirim" })).status, 404);
+});

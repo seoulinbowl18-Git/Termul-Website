@@ -1040,3 +1040,25 @@ a.me__name { display: block; }
   .promo__track::-webkit-scrollbar { display: none; }
   .promo__card { flex: 0 0 74vw; scroll-snap-align: center; transform: none !important; }
 }
+
+/* Penghitung undian 1.000 anggota */
+.promo__count { width: min(560px, calc(100% - 40px)); background: #FFF7EC; border: 2.5px solid #141414; border-radius: 20px; box-shadow: 5px 6px 0 #141414; padding: 14px 18px; }
+.promo__count[hidden] { display: none; }
+.ucount__n { margin: 0; font-weight: 700; }
+.ucount__n b { font-family: var(--display); font-weight: 400; font-size: 2.25rem; line-height: 1; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.ucount__bar { height: 16px; margin: 10px 0 8px; border: 2.5px solid #141414; border-radius: 999px; background: #fff; overflow: hidden; }
+.ucount__bar span { display: block; height: 100%; background: #FF5A00; border-right: 2.5px solid #141414; }
+.ucount__bar span[style="width:0%"] { border-right: 0; }
+.ucount__s { margin: 0; font-size: var(--t-sm, .9375rem); font-weight: 600; color: #47414D; }
+.uwin { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.uwin li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: #fff; border: 2px solid #141414; border-radius: 14px; padding: 8px 10px; }
+.uwin li:first-child { background: #FFD23F; }
+.uwin__rank { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid #141414; border-radius: 50%; background: #FFF7EC; font-family: var(--display); }
+.uwin__who, .uwin__prize { display: flex; flex-direction: column; min-width: 0; }
+.uwin__who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uwin__who small, .uwin__prize small { font-size: .75rem; color: #47414D; font-variant-numeric: tabular-nums; }
+.uwin__who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uwin__prize { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; }
+.panel--undian { background: #FFF7EC; }
+.panel--undian .ucount__n b { font-size: 1.75rem; }
+@media (max-width: 820px) { .promo__count { width: calc(100% - 40px); } }

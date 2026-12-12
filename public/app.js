@@ -1,6 +1,6 @@
 /* Termul — feed komunitas */
 import { isModRole,
-  CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, fmtN, timeAgo, richText, normPhone, toast,
+  CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, fmtN, timeAgo, richText, normPhone, toast, rupiah,
   REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg,
 } from "./core.js";
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
@@ -60,6 +60,7 @@ function renderTopbar() {
   }
   $("#hero").hidden = Boolean(state.user);
   $("#promo").hidden = Boolean(state.user);
+  loadRaffle();
 }
 
 function renderMe() {
@@ -362,6 +363,34 @@ function focusComposer() {
   const ta = $("#postText");
   ta?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   ta?.focus({ preventScroll: true });
+}
+
+/* ---------------- Undian 1.000 anggota (penghitung di promo tamu + panel di kolom kanan) ---------------- */
+let raffleAt = 0;
+async function loadRaffle() {
+  if (Date.now() - raffleAt < 60e3) return;
+  raffleAt = Date.now();
+  try { renderRaffle(await api.raffle()); } catch { /* penghitung tidak wajib tampil */ }
+}
+function renderRaffle(d) {
+  const num = (n) => Number(n || 0).toLocaleString("id-ID");
+  const pct = Math.min(100, Math.round((d.members / d.target) * 100));
+  const bar = `<div class="ucount__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${d.target}" aria-valuenow="${d.members}" aria-label="Anggota terdaftar"><span style="width:${pct}%"></span></div>`;
+  const left = Math.max(0, d.target - d.members);
+  const last = d.draws[0];
+  const winners = last ? `<ol class="uwin">${last.winners.map((w) => `<li><span class="uwin__rank">${w.rank}</span>
+      <span class="uwin__who"><b>${esc(w.name || "Anggota")}</b><small>${esc([w.phone_masked, w.city].filter(Boolean).join(" · "))}</small></span>
+      <span class="uwin__prize">${rupiah(w.prize)}<small>${w.status === "terkirim" ? "Terkirim" : "Diproses"}</small></span></li>`).join("")}</ol>` : "";
+  const pc = $("#promoCount");
+  pc.hidden = false;
+  pc.innerHTML = `<p class="ucount__n"><b>${num(d.members)}</b> dari ${num(d.target)} anggota</p>${bar}
+    <p class="ucount__s">${d.active ? (last ? `Undian putaran ${last.round} sudah dikocok.` : "Target tercapai. Undian segera dikocok.") : `Kurang ${num(left)} anggota lagi sampai undian dikocok.`}</p>${last ? winners : ""}`;
+  const pn = $("#undianPanel");
+  pn.hidden = false;
+  pn.innerHTML = `<h2 class="panel__title">Undian ${num(d.target)} anggota</h2>
+    <p class="ucount__n"><b>${num(d.members)}</b> dari ${num(d.target)}</p>${bar}
+    ${last ? `<p class="ucount__s">Pemenang putaran ${last.round}</p>${winners}`
+      : `<p class="ucount__s">${d.active ? "Target tercapai. Undian segera dikocok." : `Kurang ${num(left)} anggota lagi.`} Hadiah ${d.prizes.map((p) => rupiah(p.amount)).join(" dan ")} untuk 2 anggota yang nomor WhatsApp-nya terverifikasi.</p>`}`;
 }
 
 /* ---------------- Panel "Buat kiriman" (tombol plus di bilah bawah) ---------------- */

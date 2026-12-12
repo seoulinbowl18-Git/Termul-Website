@@ -197,7 +197,7 @@ const SEED_MOD = () => {
 };
 
 function DemoBackend() {
-  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push", roles: "termul.roles" };
+  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push", roles: "termul.roles", draws: "termul.draws" };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   if (!localStorage.getItem(K.posts)) write(K.posts, SEED());
@@ -254,6 +254,20 @@ function DemoBackend() {
     if (u) out.set(u.id, { ...(out.get(u.id) || { post_count: 0 }), id: u.id, name: u.name || "Kamu", city: u.city || "", provider: u.provider, contact: u.phone || u.email || "", created_at: u.created_at || new Date().toISOString() });
     const restr = read(K.restrict, {});
     return [...out.values()].map((x) => ({ ...x, role: x.id === u?.id ? u.role || "anggota" : roles[x.id] || "anggota", restriction: effRestriction(restr[x.id]) || null }));
+  };
+  // nomor WA contoh untuk anggota contoh di mode demo (data contoh, bukan orang sungguhan)
+  const demoPhone = (id) => "628" + String([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1e10, 7)).padStart(10, "1");
+  const raffleBag = () => {
+    const restr = read(K.restrict, {});
+    return demoUsers().filter((u) => u.role !== "admin" && restr[u.id]?.status !== "diblokir")
+      .map((u) => ({ ...u, phone: (u.contact || "").replace(/\D/g, "") || demoPhone(u.id) })).filter((u) => u.phone);
+  };
+  const raffleDemo = (full) => {
+    const target = Number(localStorage.getItem("termul.demoRaffleTarget")) || 1000, members = demoUsers().length;
+    return { members, target, active: members >= target, eligible: raffleBag().length,
+      prizes: [{ rank: 1, amount: 200000 }, { rank: 2, amount: 100000 }],
+      draws: read(K.draws, []).map((d) => ({ ...d, ...(full ? {} : { drawn_by: undefined }),
+        winners: d.winners.map((w) => ({ ...w, phone_masked: maskPhone(w.phone), ...(full ? {} : { phone: undefined, user_id: undefined, note: undefined }) })) })) };
   };
   const requireAdmin = () => { if (me()?.role !== "admin") throw new Error("Hanya admin yang bisa membuka panel ini."); };
 
@@ -428,6 +442,30 @@ function DemoBackend() {
       if (user.id === me().id) throw new Error("Kamu tidak bisa mengubah peranmu sendiri. Minta admin lain.");
       write(K.roles, { ...read(K.roles, {}), [user.id]: role });
       write(K.actions, [{ id: uid(), type: "account", target_id: user.id, author_id: user.id, author_name: user.name, decision: "peran", note: `${user.role} → ${role}`, report_count: 0, snapshot: null, moderator_name: me().name || "Admin", created_at: new Date().toISOString() }, ...read(K.actions, [])]);
+    },
+    /* ---------- undian (demo: target bisa diturunkan lewat localStorage "termul.demoRaffleTarget" untuk mencoba) ---------- */
+    async raffle() { return raffleDemo(false); },
+    async adminRaffle() { requireAdmin(); return raffleDemo(true); },
+    async adminDraw() {
+      requireAdmin();
+      const st = raffleDemo(true);
+      if (!st.active) throw new Error(`Undian baru bisa dikocok setelah ${st.target.toLocaleString("id-ID")} anggota. Sekarang ${st.members.toLocaleString("id-ID")}.`);
+      const bag = raffleBag();
+      if (bag.length < 2) throw new Error(`Peserta yang memenuhi syarat baru ${bag.length}. Butuh minimal 2.`);
+      const picked = [];
+      for (let i = 0; i < 2; i++) picked.push(bag.splice(Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * bag.length), 1)[0]);
+      const draws = read(K.draws, []);
+      const d = { round: (draws[0]?.round || 0) + 1, drawn_at: new Date().toISOString(), pool_size: raffleBag().length, drawn_by: me().name || "Admin",
+        winners: picked.map((u, i) => ({ rank: i + 1, prize: [200000, 100000][i], user_id: u.id, name: u.name, city: u.city, phone: "+" + u.phone, status: "belum dikirim", sent_at: null, note: "" })) };
+      write(K.draws, [d, ...draws]);
+      const state = raffleDemo(true);
+      return { draw: state.draws[0], state };
+    },
+    async adminRaffleStatus(round, rank, status, note) {
+      requireAdmin();
+      write(K.draws, read(K.draws, []).map((d) => d.round !== round ? d : { ...d, winners: d.winners.map((w) => w.rank !== rank ? w
+        : { ...w, status, sent_at: status === "terkirim" ? new Date().toISOString() : null, ...(note !== undefined ? { note } : {}) }) }));
+      return raffleDemo(true);
     },
     async modQueue() {
       requireMod();
@@ -672,6 +710,10 @@ function ApiBackend() {
     async adminStats() { return call("GET", "/admin/stats"); },
     async adminUsers(q = "", role = "") { return call("GET", `/admin/users?q=${encodeURIComponent(q)}&role=${encodeURIComponent(role)}`); },
     async adminSetRole(user, role) { await call("POST", "/admin/role", { user: user.id, role }); },
+    async raffle() { return call("GET", "/undian"); },
+    async adminRaffle() { return call("GET", "/admin/undian"); },
+    async adminDraw() { return call("POST", "/admin/undian", { confirm: "KOCOK" }); },
+    async adminRaffleStatus(round, rank, status, note) { return call("PATCH", `/admin/undian/${round}/${rank}`, { status, ...(note !== undefined ? { note } : {}) }); },
 
     async listHides() { return current ? call("GET", "/hides") : []; },
     async hideUser(target) {
@@ -714,6 +756,15 @@ export function avatarHTML(person = {}, cls = "") {
 /** Halaman feed. Di subdomain moderator./admin./api. arahkan ke member. di domain yang sama. */
 const HOME = !/^(moderator|admin|api)\./.test(location.hostname) ? "./"
   : CFG.HOME_URL || `${location.protocol}//${location.hostname.replace(/^[a-z]+\./, "member.")}/`;
+/** 6281234567890 / +6281234567890 → 0812****7890 (sama dengan server) */
+export function maskPhone(phone) {
+  const d = String(phone || "").replace(/\D/g, "");
+  if (!d) return "";
+  const local = d.startsWith("62") ? "0" + d.slice(2) : d;
+  return local.length < 9 ? local.slice(0, 2) + "****" : local.slice(0, 4) + "****" + local.slice(-4);
+}
+export const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+
 const isModRole = (u) => u?.role === "moderator" || u?.role === "admin";
 
 export { HOME, isModRole, CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, uid, fmtN, initials, avaTone, timeAgo, richText, normPhone, toast, compressImage };

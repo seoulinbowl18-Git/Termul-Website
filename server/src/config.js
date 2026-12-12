@@ -26,11 +26,16 @@ export function loadConfig(env = process.env) {
       fonnteToken: env.FONNTE_TOKEN || "",
       twilio: { sid: env.TWILIO_ACCOUNT_SID || "", token: env.TWILIO_AUTH_TOKEN || "", verifySid: env.TWILIO_VERIFY_SID || "" },
     },
-    // Vercel (atau CDN lain) di depan server: header rahasia membuktikan permintaan datang lewat proxy itu
-    // Pemilik posko: nomor WA yang selalu admin dan tidak bisa diturunkan perannya
+    // Undian ala arisan: aktif saat jumlah anggota mencapai target; hadiah per peringkat (rupiah)
+    raffle: {
+      target: Math.max(1, Number(env.RAFFLE_TARGET) || 1000),
+      prizes: (env.RAFFLE_PRIZES || "200000,100000").split(",").map((x) => Math.round(Number(x))).filter((x) => x > 0),
+    },
+    // Pemilik Termul: nomor WA yang selalu admin dan tidak bisa diturunkan perannya
     owners: (env.OWNER_PHONES || "").split(",").map(normPhone).filter(Boolean),
     // Alamat utama situs (mis. https://ternakmulyono.my.id). Bila diisi, halaman di member.* dialihkan ke sini.
     canonicalUrl: (env.CANONICAL_URL || "").replace(/\/+$/, ""),
+    // Vercel (atau CDN lain) di depan server: header rahasia membuktikan permintaan datang lewat proxy itu
     originSecret: env.ORIGIN_SECRET || "",
     // alamat utama (CANONICAL_URL) otomatis ikut dikenali, tidak perlu ditulis lagi di EXTRA_PUBLIC_URLS
     extraOrigins: [...new Set([...(env.EXTRA_PUBLIC_URLS || "").split(","), env.CANONICAL_URL || ""]

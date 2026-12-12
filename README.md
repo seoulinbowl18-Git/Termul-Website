@@ -272,3 +272,13 @@ Berkas terkait:
 - `public/sw.js`: service worker. Halaman, kode, dan data `/api` **selalu** diambil dari jaringan supaya anggota tidak pernah memakai versi basi. Yang disimpan hanya `offline.html`, ikon, gambar statis, dan huruf. Saat sinyal hilang, anggota melihat halaman "Lagi tidak ada sinyal" yang otomatis memuat ulang ketika internet kembali. Kalau gambar di `icons/` atau `images/` diganti, naikkan `CACHE` (misalnya `termul-v2`).
 - `public/install.js`: tombol pasang, banner HP, dan panduan per perangkat.
 - `public/icons/`: `icon-*.png` (sudut membulat), `maskable-*.png` (penuh, untuk Android), `apple-touch-icon.png` (iPhone).
+
+## Undian ala arisan (1.000 anggota)
+
+Saat jumlah anggota terdaftar mencapai target, admin bisa mengocok undian dari **Panel admin → Undian arisan**.
+
+- **Peserta:** akun dengan nomor WhatsApp terverifikasi, 1 nomor = 1 tiket. Admin (yang mengocok) dan akun yang diblokir tidak ikut.
+- **Hadiah:** pemenang ke-1 Rp200.000, pemenang ke-2 Rp100.000. Pemenang dipilih acak di server (`crypto.randomInt`) tanpa pengembalian, jadi pemenang ke-1 tidak bisa terpilih lagi di putaran yang sama.
+- **Riwayat:** setiap kocokan tersimpan permanen (koleksi `draws`): waktu, jumlah peserta, sidik jari daftar peserta (SHA-256), pemenang, hadiah, dan status pengiriman. Halaman depan menampilkan pemenang dengan nomor tersamar (0812****8910); nomor lengkap hanya di panel admin.
+- **Pengaturan:** `RAFFLE_TARGET` (bawaan 1000) dan `RAFFLE_PRIZES` (bawaan `200000,100000`).
+- **API:** `GET /api/undian` (publik), `GET/POST /api/admin/undian`, `PATCH /api/admin/undian/:putaran/:peringkat` dengan `{ "status": "terkirim" }`.
