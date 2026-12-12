@@ -292,3 +292,10 @@ Isinya: undian 1.000 anggota di atas, lalu acara dari admin dengan jenis Acara, 
 - "Akan datang" urut dari yang terdekat. Acara pindah sendiri ke "Sudah lewat" setelah jam selesai, atau 6 jam setelah mulai kalau jam selesai kosong.
 - API: `GET /api/acara` (publik), `POST/PATCH/DELETE /api/admin/acara[/:id]` (admin saja). Tautan hanya boleh `http`/`https`.
 - Saringan "Foto & video" yang dulu jadi tab Media sekarang berupa tombol di samping Terbaru / Paling didukung di Beranda.
+
+## Vercel Web Analytics
+
+`public/analytics.js` (dimuat di semua halaman) memasang Vercel Web Analytics dengan cara resmi untuk situs HTML tanpa build: antrean `window.va` lalu skrip `/_vercel/insights/script.js`.
+- Skrip hanya dimuat di domain Vercel (`ternakmulyono.my.id`, `*.vercel.app`), tidak di Railway atau localhost.
+- Sebelum dikirim, URL dibersihkan: hanya `utm_*` dan `?acara` yang dipertahankan, jadi kode kartu (`?kartu=`) dan id profil tidak tercatat.
+- Web Analytics harus diaktifkan sekali di dashboard Vercel: project **termul** → tab **Analytics** → **Enable**.
