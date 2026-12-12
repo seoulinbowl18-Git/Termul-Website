@@ -1,4 +1,4 @@
-# Termul — posko kumpul pendukung Jokowi
+# Termul — kumpul pendukung Jokowi
 
 Situs komunitas Termul. Anggota bisa posting teks, foto, dan video, memberi **Dukung** (like), **berkomentar**, **melaporkan** kiriman atau komentar yang melanggar, dan **Bagikan** ke WhatsApp, X, Facebook, atau menyalin tautan. Login memakai **Google** atau **OTP WhatsApp**.
 
@@ -105,7 +105,7 @@ Tes memakai database sementara `termul_test_<acak>` yang dihapus setelah selesai
 
 ## Panel admin (`/admin.html`)
 
-Khusus peran **admin**. Isinya angka keadaan posko (anggota, kiriman, laporan menunggu, akun dibatasi, keputusan moderator) dan daftar anggota yang bisa dicari lewat nama, nomor WA, atau email. Admin bisa mengubah peran siapa pun menjadi anggota, moderator, atau admin, kecuali dirinya sendiri. Setiap perubahan peran tercatat di riwayat panel moderator. Admin otomatis juga moderator.
+Khusus peran **admin**. Isinya angka keadaan Termul (anggota, kiriman, laporan menunggu, akun dibatasi, keputusan moderator) dan daftar anggota yang bisa dicari lewat nama, nomor WA, atau email. Admin bisa mengubah peran siapa pun menjadi anggota, moderator, atau admin, kecuali dirinya sendiri. Setiap perubahan peran tercatat di riwayat panel moderator. Admin otomatis juga moderator.
 
 Admin pertama dipasang dari server:
 
@@ -117,7 +117,7 @@ npm run admin -- 081234567890 --cabut
 
 **Foto profil.** Setiap anggota bisa memasang, mengganti, atau menghapus foto profil lewat **Ubah profil** (atau klik fotonya di kartu anggota). Foto dipotong persegi dan dikecilkan ke 320 px di browser, lalu disimpan di MongoDB. Format JPG, PNG, atau WEBP, maksimal 2 MB. Akun yang dibisukan atau diblokir tidak bisa mengganti foto, dan foto akun yang diblokir tidak ditampilkan ke orang lain. Moderator bisa menghapus foto yang tidak pantas dari halaman profil anggota (tercatat di riwayat).
 
-**Pemilik posko.** Isi `OWNER_PHONES` (nomor WA, pisahkan dengan koma) di variabel server. Nomor itu otomatis jadi admin setiap server menyala dan setiap login, ditandai "Pemilik" di panel admin, dan perannya tidak bisa diubah atau dibatasi oleh admin lain.
+**Pemilik Termul.** Isi `OWNER_PHONES` (nomor WA, pisahkan dengan koma) di variabel server. Nomor itu otomatis jadi admin setiap server menyala dan setiap login, ditandai "Pemilik" di panel admin, dan perannya tidak bisa diubah atau dibatasi oleh admin lain.
 
 ## Domain dan subdomain
 

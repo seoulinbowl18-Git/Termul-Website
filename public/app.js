@@ -107,7 +107,7 @@ function renderComposer() {
   el.innerHTML = `
     <div class="composer__body">${avatarHTML(state.user)}
       <label class="sr-only" for="postText">Tulis kiriman</label>
-      <textarea id="postText" rows="2" maxlength="${MAX_CHARS + 50}" placeholder="Apa kabar dari posko${state.user.city ? " " + esc(state.user.city) : ""}?"></textarea>
+      <textarea id="postText" rows="2" maxlength="${MAX_CHARS + 50}" placeholder="Apa kabar dari Termul${state.user.city ? " " + esc(state.user.city) : ""}?"></textarea>
     </div>
     <div class="composer__preview" id="preview"></div>
     <div class="composer__bar">
@@ -321,8 +321,8 @@ function renderPosts() {
     const msg = {
       mine: ["Belum ada kirimanmu", "Mulai dengan cerita singkat dari lingkunganmu."],
       liked: ["Belum ada yang kamu dukung", "Tekan Dukung pada kiriman yang kamu setujui."],
-      media: ["Belum ada foto atau video", "Unggah dokumentasi kegiatan posko pertamamu."],
-    }[state.view] || (label ? ["Tidak ada yang cocok", "Coba kata lain atau hapus filter."] : ["Posko masih sepi", "Jadilah yang pertama bercerita."]);
+      media: ["Belum ada foto atau video", "Unggah dokumentasi kegiatan Termul pertamamu."],
+    }[state.view] || (label ? ["Tidak ada yang cocok", "Coba kata lain atau hapus filter."] : ["Termul masih sepi", "Jadilah yang pertama bercerita."]);
     ol.innerHTML = `<li class="empty"><h3>${msg[0]}</h3><p>${msg[1]}</p>${state.user ? '<button class="btn btn--primary btn--sm" data-focus-composer>Tulis kiriman</button>' : '<button class="btn btn--primary btn--sm" data-auth="open">Masuk untuk posting</button>'}</li>`;
     $("#feedEnd").hidden = true;
     return;
@@ -385,7 +385,7 @@ function renderAuth(step, ctx = {}) {
         ${!LOGIN.google && !LOGIN.wa ? '<p class="auth__err">Pendaftaran belum dibuka. Admin perlu mengaktifkan login Google atau WhatsApp di server.</p>' : ""}
       </div>
       <p class="auth__err" id="authErr"></p>
-      <p class="auth__legal">Dengan masuk, kamu setuju menaati aturan posko: tanpa hoaks, tanpa SARA, tanpa ujaran kebencian.</p>`;
+      <p class="auth__legal">Dengan masuk, kamu setuju menaati aturan Termul: tanpa hoaks, tanpa SARA, tanpa ujaran kebencian.</p>`;
     $("#goWa")?.addEventListener("click", () => renderAuth("phone"));
   }
   if (step === "phone") {
@@ -469,7 +469,7 @@ function renderAuth(step, ctx = {}) {
   if (step === "profile") {
     body.innerHTML = `<div class="auth__flag" aria-hidden="true"></div>
       <h2 class="sheet__title" id="authTitle">${ctx.edit ? "Ubah profil" : "Kenalan dulu"}</h2>
-      <p>${ctx.edit ? "Nama, kota, dan perkenalan ini tampil di kartu anggotamu dan bisa dilihat semua orang." : "Nama ini tampil di setiap kirimanmu. Kota membantu sesama Termul menemukan posko terdekat."}</p>
+      <p>${ctx.edit ? "Nama, kota, dan perkenalan ini tampil di kartu anggotamu dan bisa dilihat semua orang." : "Nama ini tampil di setiap kirimanmu. Kota membantu sesama anggota menemukan Termul di daerahnya."}</p>
       <form id="profForm" novalidate>
         ${ctx.edit ? `<div class="avedit">
           <span id="avPreview">${avatarHTML(state.user, "ava--xl")}</span>
@@ -523,7 +523,7 @@ function renderAuth(step, ctx = {}) {
         await api.updateProfile(patch);
         authDlg().close();
         if (ctx.edit) { toast("Profil tersimpan."); refreshProfile(); }
-        else toast(`Selamat datang di posko, ${esc(name)}.`);
+        else toast(`Selamat datang di Termul, ${esc(name)}.`);
       } catch (err) { $("#authErr").textContent = err.message; }
     };
   }
@@ -691,7 +691,7 @@ function renderMemberCard() {
 async function shareCard(btn) {
   const u = state.user; if (!u?.card) return;
   const url = profileLink(u.id);
-  const text = `Aku resmi jadi anggota ${BRAND} dengan nomor ${u.card.code}. Ayo gabung di Termul, posko online pendukung Jokowi.`;
+  const text = `Aku resmi jadi anggota ${BRAND} dengan nomor ${u.card.code}. Ayo gabung di Termul, wadah online pendukung Jokowi.`;
   btn.disabled = true;
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
@@ -813,7 +813,7 @@ function renderProfile() {
       <div class="kta__id">${own ? `<button class="kta__ava" data-edit-profile aria-label="Ganti foto profil">${avatarHTML(pr, "ava--xl")}<span class="kta__ava-pen" aria-hidden="true">✎</span></button>` : avatarHTML(pr, "ava--xl")}
         <div class="kta__who">
           <h2 class="kta__name">${esc(pr.name || "Anggota baru")}</h2>
-          <p class="kta__posko">${pr.city ? `Posko ${esc(pr.city)}` : own ? "Kota belum diisi" : "Anggota Termul"}</p>
+          <p class="kta__posko">${pr.city ? `Termul ${esc(pr.city)}` : own ? "Kota belum diisi" : "Anggota Termul"}</p>
           ${isModRole(pr) || own ? `<p class="kta__tags">${isModRole(pr) ? `<span class="kta__tag kta__tag--mod">${pr.role === "admin" ? "Admin" : "Moderator"}</span>` : ""}${own ? '<span class="kta__tag">Profilmu</span>' : ""}</p>` : ""}
         </div>
       </div>

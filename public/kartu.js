@@ -86,7 +86,7 @@ export function memberCardHTML(u) {
           ${avatarHTML(u, "kartu__ava")}
           <div class="kartu__txt">
             <p class="kartu__name">${esc(u.name || "Anggota baru")}</p>
-            <p class="kartu__posko">${u.city ? `Posko ${esc(u.city)}` : "Kota belum diisi"}</p>
+            <p class="kartu__posko">${u.city ? `Termul ${esc(u.city)}` : "Kota belum diisi"}</p>
           </div>
         </div>
         <dl class="kartu__meta">
@@ -155,7 +155,7 @@ export function verifyHTML(r, { loading = false } = {}) {
       <p class="cek__stamp">Anggota terdaftar</p>
       <div class="cek__who">${avatarHTML(r, "ava--xl")}
         <div><h2 class="sheet__title" id="cekTitle">${esc(r.name || "Anggota")}</h2>
-          <p class="cek__posko">${r.city ? `Posko ${esc(r.city)}` : "Kota belum diisi"}</p></div>
+          <p class="cek__posko">${r.city ? `Termul ${esc(r.city)}` : "Kota belum diisi"}</p></div>
       </div>
       <dl class="cek__meta">
         <div><dt>No. anggota</dt><dd>${esc(r.code)}</dd></div>
@@ -234,7 +234,7 @@ async function drawCard(u, photo) {
   // nama dan posko
   const tx = 262, tmax = 600 - tx;
   g.fillStyle = INK; const nm = fitText(g, u.name || "Anggota baru", tmax, 54, display); g.fillText(nm, tx, 300);
-  g.fillStyle = RED; const pk = fitText(g, u.city ? `Posko ${u.city}` : "Anggota", tmax, 32, body, "700"); g.fillText(pk, tx, 346);
+  g.fillStyle = RED; const pk = fitText(g, u.city ? `Termul ${u.city}` : "Anggota", tmax, 32, body, "700"); g.fillText(pk, tx, 346);
   g.fillStyle = MUTED; g.font = `600 24px ${body}`; g.fillText(`Anggota sejak ${monthYear(c.since)}`, tx, 392);
 
   // nomor anggota dan barcode garisnya

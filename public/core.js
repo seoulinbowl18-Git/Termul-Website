@@ -143,7 +143,7 @@ const SEED_PROFILES = {
   "u-sri": { bio: "Ibu dua anak, pengurus RW 05 Laweyan. Paling semangat kalau ada kerja bakti.", joined: dAgo(410) },
   "u-andi": { bio: "Dulu cuma baca, sekarang ikut ngobrol. Silent majority dari Makassar.", joined: dAgo(38) },
   "u-rina": { bio: "Guru SD di Medan. Suka cerita soal jalan, jembatan, dan mudik.", joined: dAgo(220) },
-  "u-bayu": { bio: "Koordinator Posko Bandung. Nobar, ngopi, diskusi santai.", joined: dAgo(300) },
+  "u-bayu": { bio: "Koordinator Termul Bandung. Nobar, ngopi, diskusi santai.", joined: dAgo(300) },
   "u-lia": { bio: "Cek dulu sebelum share. Relawan literasi digital di Surabaya.", joined: dAgo(520) },
   "u-dewi": { bio: "Perawat di Kendari.", joined: dAgo(95) },
   "u-yosef": { bio: "Dari Jayapura, untuk Indonesia.", joined: dAgo(150) },
@@ -154,7 +154,7 @@ const SEED = () => {
     { id: "s1", user_id: "u-sri", author: { name: "Sri Wahyuni", city: "Solo" }, body: "Minggu pagi kerja bakti bareng warga RW 05. Selokan bersih, jalan kampung rapi, gorengan habis duluan 😄\n\nKerja, kerja, kerja itu bukan slogan, itu kebiasaan. #KerjaBakti #Solo", media_url: plaidPoster("KERJA BAKTI RW 05", "Minggu pagi · Laweyan, Surakarta"), media_type: "image", like_count: 214, share_count: 38, created_at: h(2) },
     { id: "s2", user_id: "u-andi", author: { name: "Andi Pratama", city: "Makassar" }, body: "Dulu saya cuma baca-baca di grup tanpa komentar. Ternyata banyak yang sama. Silent majority bukan berarti tidak peduli, cuma belum ketemu tempat ngobrol yang adem. Salam kenal dari Makassar! #SilentMajority", like_count: 487, share_count: 102, created_at: h(5) },
     { id: "s3", user_id: "u-rina", author: { name: "Rina Marpaung", city: "Medan" }, body: "Tol yang dulu cuma wacana sekarang kami pakai tiap mudik. Perjalanan ke kampung di Siantar jauh lebih cepat. Ada yang punya cerita serupa di daerahnya? #Infrastruktur", like_count: 352, share_count: 61, created_at: h(9) },
-    { id: "s4", user_id: "u-bayu", author: { name: "Bayu Setiawan", city: "Bandung" }, body: "Ngajak teman-teman Bandung nobar dan diskusi santai Sabtu depan. Bawa kopi masing-masing, kursi disediakan. Detail menyusul di sini. #PoskoBandung", media_url: plaidPoster("NOBAR & NGOPI", "Sabtu malam · Posko Bandung"), media_type: "image", like_count: 129, share_count: 44, created_at: h(20) },
+    { id: "s4", user_id: "u-bayu", author: { name: "Bayu Setiawan", city: "Bandung" }, body: "Ngajak teman-teman Bandung nobar dan diskusi santai Sabtu depan. Bawa kopi masing-masing, kursi disediakan. Detail menyusul di sini. #TermulBandung", media_url: plaidPoster("NOBAR & NGOPI", "Sabtu malam · Termul Bandung"), media_type: "image", like_count: 129, share_count: 44, created_at: h(20) },
     { id: "s5", user_id: "u-lia", author: { name: "Lia Kurniasih", city: "Surabaya" }, body: "Pengingat buat kita semua: sebelum share, cek dulu sumbernya. Termul itu militan, tapi militan yang waras dan santun. #AntiHoaks", like_count: 611, share_count: 190, created_at: h(30) },
   ];
 };
@@ -165,7 +165,7 @@ const SEED_COMMENTS = () => {
     { id: "c1", post_id: "s2", user_id: "u-dewi", author: { name: "Dewi Lestari", city: "Kendari" }, body: "Sama, Mas. Akhirnya ketemu tempat yang nggak isinya marah-marah. Salam dari Kendari.", created_at: h(4) },
     { id: "c2", post_id: "s2", user_id: "u-yosef", author: { name: "Yosef Wenda", city: "Jayapura" }, body: "Salam kenal dari Jayapura! Di sini juga banyak yang diam-diam setia 💪", created_at: h(3) },
     { id: "c3", post_id: "s5", user_id: "u-andi", author: { name: "Andi Pratama", city: "Makassar" }, body: "Setuju. Kalau ragu, tanya dulu di sini sebelum diteruskan ke grup keluarga.", created_at: h(26) },
-    { id: "c4", post_id: "s1", user_id: "u-bayu", author: { name: "Bayu Setiawan", city: "Bandung" }, body: "Mantap, Bu Sri. Posko Bandung mau tiru minggu depan.", created_at: h(1) },
+    { id: "c4", post_id: "s1", user_id: "u-bayu", author: { name: "Bayu Setiawan", city: "Bandung" }, body: "Mantap, Bu Sri. Termul Bandung mau tiru minggu depan.", created_at: h(1) },
   ];
 };
 
@@ -191,7 +191,7 @@ const SEED_MOD = () => {
       { type: "post", id: "s3", reason: "hoaks", note: "Tol di daerah saya belum jadi.", reporter: "r-s3-0", status: "baru", at: h(8) },
     ],
     actions: [
-      { id: "a0", type: "post", target_id: "old1", author_id: "u-hadiah", author_name: "Hadiah Termul Resmi", decision: "hapus", note: "Penipuan berkedok hadiah.", report_count: 6, snapshot: "Klaim hadiah pulsa 100rb, isi data KTP di link ini…", moderator_name: "Moderator Posko", created_at: h(48) },
+      { id: "a0", type: "post", target_id: "old1", author_id: "u-hadiah", author_name: "Hadiah Termul Resmi", decision: "hapus", note: "Penipuan berkedok hadiah.", report_count: 6, snapshot: "Klaim hadiah pulsa 100rb, isi data KTP di link ini…", moderator_name: "Moderator Termul", created_at: h(48) },
     ],
   };
 };
@@ -535,7 +535,7 @@ function DemoBackend() {
   // Demo: anggota fiktif membalas kiriman baru supaya notifikasi bisa dicoba
   function simulateReply(post) {
     const who = [["Dewi Lestari", "Kendari", "u-dewi"], ["Yosef Wenda", "Jayapura", "u-yosef"], ["Rina Marpaung", "Medan", "u-rina"]][Math.floor(Math.random() * 3)];
-    const lines = ["Mantap, semangat terus dari posko " + who[1] + "!", "Setuju. Kabari kalau ada kegiatan lagi ya.", "Terima kasih sudah berbagi, jadi semangat juga di sini."];
+    const lines = ["Mantap, semangat terus dari Termul " + who[1] + "!", "Setuju. Kabari kalau ada kegiatan lagi ya.", "Terima kasih sudah berbagi, jadi semangat juga di sini."];
     setTimeout(() => {
       if (!read(K.posts, []).some((p) => p.id === post.id)) return;
       const body = lines[Math.floor(Math.random() * lines.length)];

@@ -18,7 +18,7 @@ function showGate(kind) {
       <a class="btn btn--primary" href="${HOME}">Ke halaman masuk</a></div>`;
   } else {
     g.innerHTML = `<div class="gate__card"><h2>Khusus moderator</h2>
-      <p>Akun <strong>${esc(st.user.name || "ini")}</strong> belum punya akses moderator. Minta admin posko menambahkan peran moderator untuk akunmu.</p>
+      <p>Akun <strong>${esc(st.user.name || "ini")}</strong> belum punya akses moderator. Minta admin Termul menambahkan peran moderator untuk akunmu.</p>
       ${st.api.mode === "demo"
         ? `<button class="btn btn--primary" id="beMod">Jadikan saya moderator (khusus demo)</button>
            <p class="gate__fine">Di mode demo, tombol ini hanya mengubah data di browser ini.</p>`

@@ -82,7 +82,7 @@ export function initHero(hero, { onOpen } = {}) {
       noteId = best ? best.id : null;
       note.classList.toggle("is-link", !!best);
       if (best) {
-        const name = best.author?.city ? "Posko " + best.author.city : best.author?.name || "Anggota";
+        const name = best.author?.city ? "Termul " + best.author.city : best.author?.name || "Anggota";
         who.textContent = name + " didukung";
         val.textContent = "+" + best.like_count.toLocaleString("id-ID") + " dukungan";
       } else {
