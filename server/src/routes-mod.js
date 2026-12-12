@@ -69,6 +69,21 @@ export default function modRoutes(r, { s, notify }) {
     })));
   });
 
+  // hapus foto profil yang tidak pantas
+  r.post("/mod/avatar-reset", async (req, res) => {
+    const target = oid(String(req.body?.user), "Akun");
+    const u = await s.users.findOne({ _id: target });
+    if (!u) fail(404, "Akun tidak ditemukan.");
+    if (!u.avatar_media) fail(400, "Akun ini tidak memakai foto profil unggahan.");
+    await s.media.delete(u.avatar_media).catch(() => {});
+    await s.users.updateOne({ _id: target }, { $set: { avatar_media: null, avatar_url: null } });
+    await s.modActions.insertOne({
+      moderator_id: req.user._id, target_type: "account", target_id: target, author_id: target,
+      decision: "hapus_foto", note: null, report_count: 0, snapshot: null, created_at: new Date(),
+    });
+    res.status(204).end();
+  });
+
   r.post("/mod/restrict", async (req, res) => {
     const { status } = req.body || {};
     const target = oid(String(req.body?.user), "Akun");

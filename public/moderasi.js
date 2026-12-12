@@ -4,7 +4,7 @@ import { HOME, isModRole, $, $$, esc, timeAgo, richText, toast, avatarHTML, crea
 const st = { api: null, user: null, view: "queue", type: "all", queue: [], history: [], accounts: [], decided: new Map(), notes: new Map(), loading: false };
 const STAMP = {
   hapus: ["DIHAPUS", "merah"], tolak: ["DITOLAK", "biru"],
-  bisukan: ["DIBISUKAN", "kuning"], blokir: ["DIBLOKIR", "merah"], pulihkan: ["DIPULIHKAN", "hijau"], peran: ["PERAN DIUBAH", "biru"],
+  bisukan: ["DIBISUKAN", "kuning"], blokir: ["DIBLOKIR", "merah"], pulihkan: ["DIPULIHKAN", "hijau"], peran: ["PERAN DIUBAH", "biru"], hapus_foto: ["FOTO DIHAPUS", "merah"],
 };
 
 /* ---------------- gate ---------------- */

@@ -697,6 +697,17 @@ a.me__name { display: block; }
 .kta__kind { margin: 0 0 14px; font-size: var(--t-xs); font-weight: 700; color: var(--tinta-3); letter-spacing: .01em; }
 .kta__id { display: flex; align-items: center; gap: 16px; padding-right: 96px; }
 .ava--xl { width: 76px; height: 76px; font-size: 1.75rem; border: 2px solid var(--tinta); border-radius: 8px; }
+.kta__ava { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; flex: none; }
+.kta__ava-pen { position: absolute; right: -8px; bottom: -8px; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--tinta); border-radius: 50%; background: var(--kuning); color: var(--tinta); font-size: .9rem; box-shadow: 2px 2px 0 var(--tinta); transition: transform .15s; }
+.kta__ava:hover .kta__ava-pen, .kta__ava:focus-visible .kta__ava-pen { transform: rotate(-12deg) scale(1.08); }
+.avedit { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; padding: 14px; border: 2px dashed var(--jahit); border-radius: var(--r-tag); }
+.avedit__side { min-width: 0; }
+.avedit__side .field__label { margin-bottom: 8px; }
+.avedit__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.avedit__pick { cursor: pointer; }
+.avedit__pick:focus-within { outline: 3px solid var(--biru); outline-offset: 2px; }
+.avedit__note { margin: 8px 0 0; font-size: var(--t-sm); color: var(--tinta-3); }
+.avedit__note.is-err { color: var(--merah); font-weight: 700; }
 .kta__who { min-width: 0; }
 .kta__name {
   margin: 0; font-size: var(--t-xl); line-height: .95; font-weight: 900;

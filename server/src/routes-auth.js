@@ -83,10 +83,12 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
         { google_sub: claims.sub },
         {
           $setOnInsert: { google_sub: claims.sub, provider: "google", name: String(claims.name || "").slice(0, 40), city: "", bio: "", role: "anggota", created_at: new Date() },
-          $set: { email: claims.email_verified ? String(claims.email).toLowerCase() : null, avatar_url: claims.picture || null },
+          $set: { email: claims.email_verified ? String(claims.email).toLowerCase() : null, google_picture: claims.picture || null },
         },
         { upsert: true, returnDocument: "after" },
       );
+      // foto Google dipakai selama anggota belum mengunggah foto profil sendiri
+      if (!u.avatar_media && u.avatar_url !== (claims.picture || null)) await s.users.updateOne({ _id: u._id }, { $set: { avatar_url: claims.picture || null } });
       await startSession(req, res, u._id);
       back(true);
     } catch (err) {

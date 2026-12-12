@@ -53,7 +53,7 @@ export function commentOut(c, authors) {
 }
 export function meOut(u) {
   return {
-    id: sid(u._id), name: u.name || "", city: u.city || "", bio: u.bio || "", avatar_url: u.avatar_url || null,
+    id: sid(u._id), name: u.name || "", city: u.city || "", bio: u.bio || "", avatar_url: u.avatar_url || null, avatar_custom: Boolean(u.avatar_media),
     role: u.role || "anggota", created_at: u.created_at, provider: u.provider,
     phone: u.phone || null, email: u.email || null,
     restriction: u.restriction ? { status: u.restriction.status, until: u.restriction.until, reason: u.restriction.reason } : null,

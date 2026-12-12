@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { finished } from "node:stream/promises";
-import { oid, text, fail, sid, REASONS, HttpError } from "./util.js";
-import { bannedIds, visibleFilter, canSee, guard, authorsOf, postOut, commentOut, setHidden } from "./model.js";
+import { oid, text, fail, sid, REASONS, HttpError, restrictionMsg } from "./util.js";
+import { bannedIds, visibleFilter, canSee, guard, authorsOf, postOut, commentOut, setHidden, isMod, meOut } from "./model.js";
 
 // Konten otomatis disembunyikan untuk semua orang setelah dilaporkan sekian orang berbeda.
 const AUTO_HIDE_AT = 5;
@@ -78,13 +78,50 @@ export default function contentRoutes(r, { s, cfg, notify, allow }) {
     res.status(201).json({ id: sid(up.id), type: kind });
   });
 
+  /* ---------- foto profil ---------- */
+  const AVATAR = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const AVATAR_MAX = 2 * 1024 * 1024;
+  const dropAvatar = async (u) => { if (u.avatar_media) await s.media.delete(u.avatar_media).catch(() => {}); };
+  r.post("/me/avatar", async (req, res) => {
+    if (!req.user) fail(401, "Masuk dulu untuk melanjutkan.");
+    if (req.user.restriction) fail(403, restrictionMsg(req.user.restriction, "mengganti foto profil"));
+    limited(req, "avatar", 10, 3600e3);
+    const type = String(req.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!AVATAR.has(type)) fail(415, "Foto profil harus JPG, PNG, atau WEBP.");
+    if (Number(req.get("content-length") || 0) > AVATAR_MAX) fail(413, "Ukuran foto profil maksimal 2 MB.");
+    const chunks = []; let size = 0;
+    for await (const c of req) { size += c.length; if (size > AVATAR_MAX) fail(413, "Ukuran foto profil maksimal 2 MB."); chunks.push(c); }
+    const buf = Buffer.concat(chunks);
+    if (!buf.length) fail(400, "File kosong.");
+    if (!sniff(type, buf.subarray(0, 16))) fail(415, "Isi file tidak sesuai jenisnya.");
+    const up = s.media.openUploadStream(`avatar-${req.user._id}-${Date.now()}`, { metadata: { user_id: req.user._id, kind: "avatar", content_type: type, attached: true } });
+    up.end(buf);
+    await finished(up);
+    await dropAvatar(req.user);
+    const set = { avatar_media: up.id, avatar_url: `/api/media/${up.id}` };
+    await s.users.updateOne({ _id: req.user._id }, { $set: set });
+    res.status(201).json({ user: meOut({ ...req.user, ...set }) });
+  });
+  r.delete("/me/avatar", async (req, res) => {
+    if (!req.user) fail(401, "Masuk dulu.");
+    await dropAvatar(req.user);
+    const set = { avatar_media: null, avatar_url: req.user.google_picture || null };
+    await s.users.updateOne({ _id: req.user._id }, { $set: set });
+    res.json({ user: meOut({ ...req.user, ...set }) });
+  });
+
   r.get("/media/:id", async (req, res) => {
     const id = oid(req.params.id, "File");
     const file = await s.mediaFiles.findOne({ _id: id });
     if (!file) fail(404, "File tidak ditemukan.");
-    const post = await s.posts.findOne({ media_id: id }, { projection: { hidden: 1, user_id: 1 } });
     const owner = req.user && file.metadata?.user_id?.equals(req.user._id);
-    if (post ? !canSee(post, req.user, await bannedIds(s)) : !owner) fail(404, "File tidak ditemukan.");
+    if (file.metadata?.kind === "avatar") {
+      // foto profil: terbuka untuk semua, kecuali akun pemiliknya diblokir (pemilik dan moderator tetap bisa melihat)
+      if (!owner && !isMod(req.user) && (await bannedIds(s)).some((b) => b.equals(file.metadata.user_id))) fail(404, "File tidak ditemukan.");
+    } else {
+      const post = await s.posts.findOne({ media_id: id }, { projection: { hidden: 1, user_id: 1 } });
+      if (post ? !canSee(post, req.user, await bannedIds(s)) : !owner) fail(404, "File tidak ditemukan.");
+    }
     const total = file.length;
     let start = 0, end = total - 1;
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.get("range") || "");

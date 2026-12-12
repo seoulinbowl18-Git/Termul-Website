@@ -245,6 +245,52 @@ test("panel moderator: akses, antrean, putusan, pembatasan akun", async () => {
   assert.deepEqual(hist, ["pulihkan", "blokir", "bisukan", "hapus", "tolak"]);
 });
 
+test("foto profil: unggah, tampil publik, ganti, hapus, dihapus moderator, akun diblokir", async () => {
+  const a = await login("0812 7100 0001", "Punya Foto");
+  const other = await login("0812 7100 0002", "Penonton");
+  const send = (c, body, type) => c.call("POST", "/api/me/avatar", body, { "content-type": type });
+  assert.equal((await client().call("POST", "/api/me/avatar", JPEG, { "content-type": "image/jpeg" })).status, 401);
+  assert.equal((await send(a, JPEG, "image/gif")).status, 415, "hanya jpg/png/webp");
+  assert.equal((await send(a, Buffer.from("<html>bukan foto</html>"), "image/jpeg")).status, 415, "isi palsu ditolak");
+  assert.equal((await send(a, Buffer.concat([JPEG, Buffer.alloc(2.1 * 1024 * 1024)]), "image/jpeg")).status, 413);
+
+  const up = await send(a, JPEG, "image/jpeg");
+  assert.equal(up.status, 201, JSON.stringify(up.body));
+  const url1 = up.body.user.avatar_url;
+  assert.match(url1, /^\/api\/media\/[0-9a-f]{24}$/);
+  assert.equal(up.body.user.avatar_custom, true);
+  assert.equal((await client().call("GET", url1)).status, 200, "tamu bisa melihat foto profil");
+  await a.call("POST", "/api/posts", { body: "halo dengan foto" });
+  const post = (await other.call("GET", "/api/posts")).body.find((p) => p.user_id === a.id);
+  assert.equal(post.author.avatar_url, url1, "foto tampil di kiriman");
+  assert.equal((await other.call("GET", "/api/members/" + a.id)).body.avatar_custom, true);
+
+  const up2 = await send(a, JPEG, "image/jpeg");
+  assert.notEqual(up2.body.user.avatar_url, url1);
+  assert.equal((await client().call("GET", url1)).status, 404, "foto lama dibuang");
+
+  const del = await a.call("DELETE", "/api/me/avatar");
+  assert.equal(del.body.user.avatar_url, null);
+  assert.equal((await client().call("GET", up2.body.user.avatar_url)).status, 404);
+
+  // moderator menghapus foto yang tidak pantas
+  const url3 = (await send(a, JPEG, "image/jpeg")).body.user.avatar_url;
+  const mod = await login("0812 7100 0003", "Mod Foto");
+  await s.users.updateOne({ _id: (await s.users.findOne({ phone: "6281271000003" }))._id }, { $set: { role: "moderator" } });
+  assert.equal((await other.call("POST", "/api/mod/avatar-reset", { user: a.id })).status, 403);
+  assert.equal((await mod.call("POST", "/api/mod/avatar-reset", { user: a.id })).status, 204);
+  assert.equal((await client().call("GET", url3)).status, 404);
+  assert.equal((await mod.call("POST", "/api/mod/avatar-reset", { user: a.id })).status, 400, "tidak ada foto lagi");
+  assert.ok((await mod.call("GET", "/api/mod/history")).body.some((x) => x.decision === "hapus_foto"));
+
+  // akun diblokir: fotonya tidak lagi dilayani untuk orang lain, dan tidak bisa mengganti foto
+  const url4 = (await send(a, JPEG, "image/jpeg")).body.user.avatar_url;
+  assert.equal((await mod.call("POST", "/api/mod/restrict", { user: a.id, status: "diblokir", reason: "spam berulang" })).status, 204);
+  assert.equal((await client().call("GET", url4)).status, 404);
+  assert.equal((await a.call("GET", url4)).status, 200, "pemilik tetap bisa melihat");
+  assert.equal((await send(a, JPEG, "image/jpeg")).status, 403);
+});
+
 test("profil anggota: angka dan id salah", async () => {
   const p = (await client().call("GET", `/api/members/${A.id}`)).body;
   assert.equal(p.name, "Andi"); assert.equal(p.city, "Makassar"); assert.equal(p.bio, "Silent majority");

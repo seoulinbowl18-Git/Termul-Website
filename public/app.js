@@ -459,6 +459,17 @@ function renderAuth(step, ctx = {}) {
       <h2 class="sheet__title" id="authTitle">${ctx.edit ? "Ubah profil" : "Kenalan dulu"}</h2>
       <p>${ctx.edit ? "Nama, kota, dan perkenalan ini tampil di kartu anggotamu dan bisa dilihat semua orang." : "Nama ini tampil di setiap kirimanmu. Kota membantu sesama Termul menemukan posko terdekat."}</p>
       <form id="profForm" novalidate>
+        ${ctx.edit ? `<div class="avedit">
+          <span id="avPreview">${avatarHTML(state.user, "ava--xl")}</span>
+          <div class="avedit__side">
+            <span class="field__label">Foto profil</span>
+            <div class="avedit__btns">
+              <label class="btn btn--ghost btn--sm avedit__pick">${state.user?.avatar_url ? "Ganti foto" : "Pasang foto"}<input type="file" id="avFile" accept="image/jpeg,image/png,image/webp,image/heic" class="sr-only"></label>
+              ${state.user?.avatar_url ? '<button type="button" class="btn btn--ghost btn--sm" id="avDel">Hapus foto</button>' : ""}
+            </div>
+            <p class="avedit__note" id="avNote">Foto dipotong jadi persegi dan tampil di semua kirimanmu.</p>
+          </div>
+        </div>` : ""}
         <label class="field"><span class="field__label">Nama panggilan</span>
           <span class="field__input"><input id="pName" maxlength="40" autocomplete="nickname" value="${esc(state.user?.name || "")}" required></span></label>
         <label class="field"><span class="field__label">Kota atau kabupaten</span>
@@ -468,7 +479,27 @@ function renderAuth(step, ctx = {}) {
         <button class="btn btn--primary btn--block" id="saveProf">${ctx.edit ? "Simpan profil" : "Simpan dan mulai"}</button>
         <p class="auth__err" id="authErr"></p>
       </form>`;
-    $("#pName").focus();
+    if (!ctx.edit) $("#pName").focus();
+    const avBusy = (on, msg) => {
+      $("#avNote").textContent = msg; $("#avNote").classList.remove("is-err");
+      document.querySelectorAll(".avedit button, .avedit input").forEach((x) => (x.disabled = on));
+    };
+    const avFail = (err) => { avBusy(false, err.message); $("#avNote").classList.add("is-err"); };
+    $("#avFile")?.addEventListener("change", async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      avBusy(true, "Mengunggah foto…");
+      try { await api.setAvatar(f); toast("Foto profil diganti."); refreshProfile(); renderAuth("profile", { ...ctx, keep: profDraft() }); }
+      catch (err) { avFail(err); }
+    });
+    $("#avDel")?.addEventListener("click", async () => {
+      avBusy(true, "Menghapus foto…");
+      try { await api.removeAvatar(); toast("Foto profil dihapus."); refreshProfile(); renderAuth("profile", { ...ctx, keep: profDraft() }); }
+      catch (err) { avFail(err); }
+    });
+    if (ctx.keep) {
+      $("#pName").value = ctx.keep.name; $("#pCity").value = ctx.keep.city;
+      if ($("#pBio")) { $("#pBio").value = ctx.keep.bio; $("#pBioN").textContent = `${ctx.keep.bio.length}/160`; }
+    }
     $("#pBio")?.addEventListener("input", (e) => { $("#pBioN").textContent = `${e.target.value.length}/160`; });
     $("#profForm").onsubmit = async (e) => {
       e.preventDefault();
@@ -485,6 +516,8 @@ function renderAuth(step, ctx = {}) {
     };
   }
 }
+
+function profDraft() { return { name: $("#pName").value, city: $("#pCity").value, bio: $("#pBio")?.value || "" }; }
 
 /* ---------------- Share ---------------- */
 let sharing = null;
@@ -645,12 +678,13 @@ function renderProfile() {
     : `<button class="btn btn--ghost btn--sm" data-share-profile>Bagikan profil</button>
        ${state.user ? (hidden
          ? `<button class="btn btn--ghost btn--sm" data-unhide="${esc(pr.id)}">Tampilkan lagi ${esc(first)}</button>`
-         : `<button class="btn btn--ghost btn--sm" data-hide-profile>Sembunyikan ${esc(first)}</button>`) : ""}`;
+         : `<button class="btn btn--ghost btn--sm" data-hide-profile>Sembunyikan ${esc(first)}</button>`) : ""}
+       ${isModRole(u) && pr.avatar_custom ? `<button class="btn btn--ghost btn--sm" data-mod-avatar="${esc(pr.id)}">Hapus foto profil</button>` : ""}`;
   el.className = "kta";
   el.innerHTML = `<div class="kta__band" aria-hidden="true"></div>
     <div class="kta__body">
       <p class="kta__kind">Kartu anggota Termul</p>
-      <div class="kta__id">${avatarHTML(pr, "ava--xl")}
+      <div class="kta__id">${own ? `<button class="kta__ava" data-edit-profile aria-label="Ganti foto profil">${avatarHTML(pr, "ava--xl")}<span class="kta__ava-pen" aria-hidden="true">✎</span></button>` : avatarHTML(pr, "ava--xl")}
         <div class="kta__who">
           <h2 class="kta__name">${esc(pr.name || "Anggota baru")}</h2>
           <p class="kta__posko">${pr.city ? `Posko ${esc(pr.city)}` : own ? "Kota belum diisi" : "Anggota Termul"}</p>
@@ -688,6 +722,11 @@ function bindGlobal() {
     if (e.target.closest("[data-signout]")) signOut();
     if (e.target.closest("[data-edit-profile]")) openAuth("profile", { edit: true });
     if (e.target.closest("[data-share-profile]")) shareProfile();
+    const ma = e.target.closest("[data-mod-avatar]");
+    if (ma && confirm("Hapus foto profil anggota ini? Tindakan ini tercatat di riwayat moderator.")) {
+      ma.disabled = true;
+      api.modResetAvatar(ma.dataset.modAvatar).then(() => { toast("Foto profil dihapus."); refreshProfile(); }).catch((err) => { ma.disabled = false; toast(err.message); });
+    }
     if (e.target.closest("[data-hide-profile]") && state.profile?.id) hideAuthor({ id: state.profile.id, name: state.profile.name, city: state.profile.city || "" });
   });
   window.addEventListener("popstate", () => {
@@ -1098,6 +1137,7 @@ async function loadPosts() {
     const changed = (user?.id || null) !== (state.user?.id || null);
     state.user = user;
     renderTopbar(); renderMe(); renderComposer();
+    if (user && !changed) state.posts.forEach((p) => { if (p.user_id === user.id) p.author = { ...p.author, name: user.name, avatar_url: user.avatar_url || null }; });
     if (!first && !changed) renderPosts(); // status akun berubah: perbarui form komentar
     if (user && !user.name) openAuth("profile");
     else if (user && authDlg().open && changed) { authDlg().close(); toast(`Halo, ${esc(user.name)}. Selamat datang kembali.`); }

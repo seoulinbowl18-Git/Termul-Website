@@ -114,6 +114,8 @@ npm run admin -- 081234567890      # atau email Google
 npm run admin -- 081234567890 --cabut
 ```
 
+**Foto profil.** Setiap anggota bisa memasang, mengganti, atau menghapus foto profil lewat **Ubah profil** (atau klik fotonya di kartu anggota). Foto dipotong persegi dan dikecilkan ke 320 px di browser, lalu disimpan di MongoDB. Format JPG, PNG, atau WEBP, maksimal 2 MB. Akun yang dibisukan atau diblokir tidak bisa mengganti foto, dan foto akun yang diblokir tidak ditampilkan ke orang lain. Moderator bisa menghapus foto yang tidak pantas dari halaman profil anggota (tercatat di riwayat).
+
 **Pemilik posko.** Isi `OWNER_PHONES` (nomor WA, pisahkan dengan koma) di variabel server. Nomor itu otomatis jadi admin setiap server menyala dan setiap login, ditandai "Pemilik" di panel admin, dan perannya tidak bisa diubah atau dibatasi oleh admin lain.
 
 ## Domain dan subdomain

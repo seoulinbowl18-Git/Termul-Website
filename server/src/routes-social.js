@@ -15,7 +15,7 @@ export default function socialRoutes(r, { s }) {
     if (banned && !self && !isMod(req.user)) return res.json({ id: sid(id), name: u.name || "Anggota", unavailable: true });
     const [agg] = await s.posts.aggregate([{ $match: { user_id: id, hidden: false } }, { $group: { _id: null, n: { $sum: 1 }, likes: { $sum: "$like_count" } } }]).toArray();
     res.json({
-      id: sid(id), name: u.name || "", city: u.city || "", bio: u.bio || "", avatar_url: u.avatar_url || null,
+      id: sid(id), name: u.name || "", city: u.city || "", bio: u.bio || "", avatar_url: u.avatar_url || null, avatar_custom: Boolean(u.avatar_media),
       role: u.role || "anggota", created_at: u.created_at, unavailable: false,
       post_count: agg?.n || 0, like_total: agg?.likes || 0,
       comment_count: await s.comments.countDocuments({ user_id: id, hidden: false }),

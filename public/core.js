@@ -63,6 +63,20 @@ async function compressImage(file, max = 1280, q = 0.8) {
     return await new Promise((res) => c.toBlob(res, "image/jpeg", q));
   } finally { URL.revokeObjectURL(url); }
 }
+/** Potong tengah jadi persegi, kecilkan ke 320 px: foto profil tetap ringan di HP. */
+async function avatarBlob(file, size = 320) {
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type) && file.type) throw new Error("Pilih file foto (JPG, PNG, atau WEBP).");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Foto ini tidak bisa dibuka. Coba foto lain.")); i.src = url; });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement("canvas");
+    c.width = c.height = Math.min(size, side);
+    c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, c.width, c.height);
+    const webp = await new Promise((res) => c.toBlob(res, "image/webp", 0.85));
+    return webp && webp.type === "image/webp" ? webp : await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
 const blobToDataURL = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
 
 /* ---------------- pembatasan akun ---------------- */
@@ -180,6 +194,7 @@ function DemoBackend() {
     return u ? { ...u, restriction: effRestriction(read(K.restrict, {})[u.id]) } : null;
   };
   const emit = () => listeners.forEach((f) => f(me()));
+  const withMyAvatar = (x) => { const my = read(K.user, null); return my && x.user_id === my.id ? { ...x, author: { ...x.author, avatar_url: my.avatar_url || null } } : x; };
   const mine = (r) => me() && r.reporter === me().id;
   const banned = (uid) => read(K.restrict, {})[uid]?.status === "diblokir";
   const visibleTo = (item) => (me() && item.user_id === me().id) || (!item.hidden && !banned(item.user_id));
@@ -237,6 +252,9 @@ function DemoBackend() {
       emit();
     },
     async updateProfile(patch) { write(K.user, { ...read(K.user, {}), ...patch }); emit(); },
+    async setAvatar(file) { const url = await blobToDataURL(await avatarBlob(file, 160)); write(K.user, { ...read(K.user, {}), avatar_url: url }); emit(); },
+    async removeAvatar() { write(K.user, { ...read(K.user, {}), avatar_url: null }); emit(); },
+    async modResetAvatar() { throw new Error("Di mode demo, anggota lain tidak punya foto unggahan."); },
     async signOut() { localStorage.removeItem(K.user); emit(); },
     async listUserPosts(userId) { return (await this.listPosts()).filter((p) => p.user_id === userId); },
     async getProfile(id) {
@@ -266,7 +284,7 @@ function DemoBackend() {
       const cc = {};
       read(K.comments, []).forEach((c) => { if (!repC.has(c.id) && visibleTo(c)) cc[c.post_id] = (cc[c.post_id] || 0) + 1; });
       return read(K.posts, []).filter((p) => !repP.has(p.id) && visibleTo(p))
-        .map((p) => ({ ...p, comment_count: cc[p.id] || 0, media_url: p.media_url || sessionVideo.get(p.id) || null, liked: likes.includes(p.id) }))
+        .map((p) => ({ ...withMyAvatar(p), comment_count: cc[p.id] || 0, media_url: p.media_url || sessionVideo.get(p.id) || null, liked: likes.includes(p.id) }))
         .filter((p) => !(p.media_type === "video" && !p.media_url));
     },
     async createPost({ body, file, user }) {
@@ -306,7 +324,7 @@ function DemoBackend() {
     async listComments(postId) {
       const repC = new Set(read(K.reports, []).filter((r) => mine(r) && r.type === "comment").map((r) => r.id));
       return read(K.comments, []).filter((c) => c.post_id === postId && !repC.has(c.id) && visibleTo(c))
-        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        .map(withMyAvatar).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     },
     async addComment({ postId, body, user }) {
       guard("post");
@@ -539,6 +557,15 @@ function ApiBackend() {
       const r = await call("PATCH", "/me", patch);
       current = withRestriction(r.user); emit();
     },
+    async setAvatar(file) {
+      const r = await call("POST", "/me/avatar", await avatarBlob(file));
+      current = withRestriction(r.user); emit();
+    },
+    async removeAvatar() {
+      const r = await call("DELETE", "/me/avatar");
+      current = withRestriction(r.user); emit();
+    },
+    async modResetAvatar(userId) { await call("POST", "/mod/avatar-reset", { user: userId }); },
     async signOut() { await call("POST", "/auth/logout").catch(() => {}); current = null; emit(); },
 
     async listPosts(userId) { return call("GET", "/posts" + (userId ? `?user=${encodeURIComponent(userId)}` : "")); },
