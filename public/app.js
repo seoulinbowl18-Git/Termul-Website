@@ -150,6 +150,7 @@ function renderComposer() {
       post._new = true;
       state.posts.unshift(post);
       ta.value = ""; setFile(null);
+      if ($("#createDialog").open) $("#createDialog").close();
       if (state.view !== "all" && state.view !== "mine") setView("all");
       if (state.view === "mine") refreshProfile();
       renderPosts(); renderTrending();
@@ -360,6 +361,54 @@ function focusComposer() {
   const ta = $("#postText");
   ta?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   ta?.focus({ preventScroll: true });
+}
+
+/* ---------------- Panel "Buat kiriman" (tombol plus di bilah bawah) ---------------- */
+// Form posting yang sama dipindah ke dalam panel, lalu dikembalikan saat panel ditutup,
+// jadi tulisan dan foto yang sedang disiapkan tidak hilang.
+let composerHome = null;
+function openCreate() {
+  if (!state.user) return openAuth();
+  const dlg = $("#createDialog");
+  $("#createMenu").hidden = false; $("#createCompose").hidden = true;
+  dlg.showModal();
+}
+function composeInSheet(kind) {
+  if (state.user.restriction) { $("#createDialog").close(); return toast(esc(restrictionMsg(state.user.restriction, "posting"))); }
+  const comp = $("#composer");
+  if (!composerHome) { composerHome = document.createComment("composer"); comp.before(composerHome); }
+  comp.dataset.wasHidden = comp.hidden ? "1" : "";
+  comp.hidden = false;
+  $("#createSlot").append(comp);
+  $("#createMenu").hidden = true; $("#createCompose").hidden = false;
+  if (kind === "foto") $("#pickImg").click();
+  else if (kind === "video") $("#pickVid").click();
+  else $("#postText")?.focus();
+}
+function bindCreate() {
+  const dlg = $("#createDialog");
+  dlg.addEventListener("click", async (e) => {
+    if (e.target === dlg) return dlg.close(); // ketuk di luar panel
+    const b = e.target.closest("[data-create]"); if (!b) return;
+    const kind = b.dataset.create;
+    if (kind !== "kartu") return composeInSheet(kind);
+    dlg.close();
+    if (state.user.card) {
+      $("#qrInner").innerHTML = zoomHTML(state.user);
+      fillQR($("#qrInner"));
+      $("#qrDialog").showModal();
+    } else {
+      await openProfile(state.user.id);
+      $("#memberCard")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }
+  });
+  dlg.addEventListener("close", () => {
+    const comp = $("#composer");
+    if (composerHome && comp && comp.parentElement?.id === "createSlot") {
+      composerHome.after(comp);
+      renderComposer(); // kembalikan aturan tampil/sembunyi untuk halaman yang sedang dibuka
+    }
+  });
 }
 
 /* ---------------- Auth dialog ---------------- */
@@ -1025,7 +1074,8 @@ function bindGlobal() {
       renderPosts();
     }, 180);
   });
-  $("#fabPost").onclick = focusComposer;
+  $("#fabPost").onclick = openCreate;
+  bindCreate();
 
   ["shareWa", "shareX", "shareFb"].forEach((id) => $("#" + id).addEventListener("click", () => { countShare(); $("#shareDialog").close(); }));
   $("#shareImg").onclick = (e) => saveCard(e.currentTarget);

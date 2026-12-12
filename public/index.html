@@ -203,7 +203,7 @@
   <nav class="bottombar" aria-label="Navigasi bawah">
     <button data-view="all" class="is-active"><img class="bottombar__clay" src="images/nav/beranda.png" alt="" width="34" height="34"><span>Beranda</span></button>
     <button data-view="media"><img class="bottombar__clay" src="images/nav/media.png" alt="" width="34" height="34"><span>Media</span></button>
-    <button class="bottombar__post" id="fabPost" aria-label="Tulis kiriman"><img src="images/nav/tulis.png" alt="" width="58" height="58"></button>
+    <button class="bottombar__post" id="fabPost" aria-label="Buat kiriman" aria-haspopup="dialog" aria-controls="createDialog"><img src="images/nav/tulis.png" alt="" width="58" height="58"></button>
     <button data-view="liked"><img class="bottombar__clay" src="images/nav/dukungan.png" alt="" width="34" height="34"><span>Dukungan</span></button>
     <button data-view="mine"><img class="bottombar__clay" src="images/nav/akun.png" alt="" width="34" height="34"><span>Akun</span></button>
   </nav>
@@ -221,6 +221,24 @@
   </dialog>
 
   <!-- Share -->
+  <dialog class="sheet sheet--create" id="createDialog" aria-labelledby="createTitle">
+    <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
+    <div class="create" id="createMenu">
+      <h2 id="createTitle" class="sheet__title">Buat kiriman</h2>
+      <p class="create__lede">Ceritakan kegiatan Termul di sekitarmu.</p>
+      <div class="create__grid">
+        <button class="create__opt create__opt--tulis" type="button" data-create="tulis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><b>Tulis cerita</b><small>Teks saja, langsung ketik</small></button>
+        <button class="create__opt create__opt--foto" type="button" data-create="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><b>Foto</b><small>Dari galeri atau kamera</small></button>
+        <button class="create__opt create__opt--video" type="button" data-create="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="1"/><path d="m16 10 6-3v10l-6-3z"/></svg><b>Video</b><small>Maksimal 50 MB</small></button>
+        <button class="create__opt create__opt--kartu" type="button" data-create="kartu"><img src="icons/mark.svg" alt=""><b>Kartu anggotaku</b><small>Tunjukkan QR ke panitia</small></button>
+      </div>
+    </div>
+    <div class="create create--compose" id="createCompose" hidden>
+      <h2 class="sheet__title">Kiriman baru</h2>
+      <div id="createSlot"></div>
+    </div>
+  </dialog>
+
   <dialog class="sheet sheet--share" id="shareDialog" aria-labelledby="shareTitle">
     <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
     <h2 id="shareTitle" class="sheet__title">Bagikan kiriman</h2>
