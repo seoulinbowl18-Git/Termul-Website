@@ -45,8 +45,10 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   app.get("/healthz", async (req, res) => {
     try { await s.db.command({ ping: 1 }); res.json({ ok: true }); } catch { res.status(503).json({ ok: false }); }
   });
+  // versi kode yang sedang jalan: browser yang masih memuat versi lama diajak memuat ulang
+  const version = (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 12);
   app.get("/config.js", (req, res) => {
-    const c = { API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
+    const c = { VERSION: version, API_URL: "/api", MAX_CHARS: cfg.maxChars, MAX_VIDEO_MB: cfg.maxVideoMb, VAPID_PUBLIC_KEY: cfg.push ? cfg.vapid.publicKey : "", GOOGLE_LOGIN: cfg.google.enabled, WHATSAPP_LOGIN: cfg.otp.enabled, OTP_DEV: cfg.otp.provider === "console" && cfg.otp.enabled };
     res.type("application/javascript").set("Cache-Control", "no-cache").send(`window.TERMUL_CONFIG = ${JSON.stringify(c)};\n`);
   });
 
@@ -73,6 +75,7 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   });
 
   const api = express.Router();
+  api.get("/version", (_req, res) => res.set("Cache-Control", "no-store").json({ version }));
   api.use(express.json({ limit: "32kb", type: "application/json" }));
   api.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); }); // jangan sampai di-cache CDN
   // sesi dari cookie httpOnly

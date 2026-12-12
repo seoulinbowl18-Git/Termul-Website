@@ -519,6 +519,27 @@ function renderAuth(step, ctx = {}) {
 
 function profDraft() { return { name: $("#pName").value, city: $("#pCity").value, bio: $("#pBio")?.value || "" }; }
 
+/* ---------------- Versi baru ---------------- */
+// Situs ini satu halaman: tab yang dibuka sebelum pembaruan tetap memakai kode lama sampai dimuat ulang.
+function watchVersion() {
+  if (!IS_LIVE || !CFG.VERSION) return;
+  let told = false, last = 0;
+  const check = async () => {
+    if (told || Date.now() - last < 60e3) return;
+    last = Date.now();
+    try {
+      const r = await fetch(CFG.API_URL + "/version", { cache: "no-store" });
+      const { version } = await r.json();
+      if (version && version !== CFG.VERSION) {
+        told = true;
+        toast("Termul baru saja diperbarui. Muat ulang untuk memakai versi terbaru.", 600000, { label: "Muat ulang", run: () => location.reload() });
+      }
+    } catch {}
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  setInterval(check, 5 * 60e3);
+}
+
 /* ---------------- Share ---------------- */
 let sharing = null;
 function postLink(p) { return `${location.origin}${location.pathname}?post=${encodeURIComponent(p.id)}`; }
@@ -1133,6 +1154,7 @@ async function loadPosts() {
   bindNotifs();
   bindPush();
   let first = true, openedFromUrl = false;
+  watchVersion();
   api.onAuth(async (user) => {
     const changed = (user?.id || null) !== (state.user?.id || null);
     state.user = user;
