@@ -1,12 +1,15 @@
 import { loadConfig, configProblems } from "./config.js";
 import { connect } from "./db.js";
 import { createApp } from "./app.js";
+import { backfillCards } from "./cards.js";
 
 const cfg = loadConfig();
 configProblems(cfg).forEach((m) => console.warn("⚠ " + m));
 
 const s = await connect(cfg);
 if (cfg.owners.length) await s.users.updateMany({ phone: { $in: cfg.owners } }, { $set: { role: "admin", owner: true } });
+const given = await backfillCards(s);
+if (given) console.log(`Kartu anggota dibuat untuk ${given} akun WhatsApp lama`);
 const app = createApp(s, cfg);
 
 // bersihkan unggahan yang tidak jadi dipakai (lebih dari 1 hari tanpa kiriman)

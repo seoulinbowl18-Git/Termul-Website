@@ -1,3 +1,4 @@
+import { ensureCard } from "./cards.js";
 import { randomToken, sha256, safeEqual, fail } from "./util.js";
 import { meOut } from "./model.js";
 import { normPhone } from "./otp.js";
@@ -51,7 +52,7 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
         ? { $set: { role: "admin", owner: true }, $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, created_at: new Date() } }
         : { $setOnInsert: { phone, provider: "whatsapp", name: "", city: "", bio: "", avatar_url: null, role: "anggota", created_at: new Date() } },
       { upsert: true, returnDocument: "after" },
-    );
+    ).then((x) => ensureCard(s, x));
     await startSession(req, res, u._id);
     res.json({ user: meOut(u) });
   });

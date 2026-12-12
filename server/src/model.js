@@ -51,11 +51,17 @@ export function postOut(p, authors, liked = new Set()) {
 export function commentOut(c, authors) {
   return { id: sid(c._id), post_id: sid(c.post_id), user_id: sid(c.user_id), body: c.body, created_at: c.created_at, author: authors.get(String(c.user_id)) || anon };
 }
+export const memberCode = (no) => "TM-" + String(no).padStart(6, "0");
+/** Kartu anggota (hanya akun WhatsApp). token = isi QR, hanya untuk pemilik kartu. */
+export function cardOut(u) {
+  return u?.member_no ? { no: u.member_no, code: memberCode(u.member_no), token: u.card_token, since: u.member_since || u.created_at } : null;
+}
+
 export function meOut(u) {
   return {
     id: sid(u._id), name: u.name || "", city: u.city || "", bio: u.bio || "", avatar_url: u.avatar_url || null, avatar_custom: Boolean(u.avatar_media),
     role: u.role || "anggota", created_at: u.created_at, provider: u.provider,
-    phone: u.phone || null, email: u.email || null,
+    phone: u.phone || null, email: u.email || null, card: cardOut(u),
     restriction: u.restriction ? { status: u.restriction.status, until: u.restriction.until, reason: u.restriction.reason } : null,
   };
 }

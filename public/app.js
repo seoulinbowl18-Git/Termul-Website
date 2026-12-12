@@ -5,6 +5,7 @@ import { isModRole,
 } from "./core.js";
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
 import { initHero } from "./hero.js";
+import { memberCardHTML, noCardHTML, zoomHTML, verifyHTML, fillQR, cardPNG } from "./kartu.js";
 
 const heroCtl = initHero(document.getElementById("hero"), { onOpen: (id) => goToPost(id) });
 
@@ -70,6 +71,7 @@ function renderMe() {
   const via = u.provider === "google" ? "Masuk via Google" : "Masuk via WhatsApp";
   el.innerHTML = `<div class="me__row">${avatarHTML(u)}<div><a class="me__name" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}">${esc(u.name || "Anggota baru")}</a>
     <div class="me__meta">${esc(u.city ? u.city + ", " : "")}${via}</div></div></div>
+    ${u.card ? `<a class="me__kartu" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}"><span>Kartu anggota</span><b>${esc(u.card.code)}</b></a>` : ""}
     <button class="btn btn--ghost btn--sm btn--block me__out" data-open-hidden>Akun disembunyikan</button>
     ${isModRole(u) ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="moderasi.html">Buka panel moderator</a>` : ""}${u.role === "admin" ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="admin.html">Buka panel admin</a>` : ""}
     <button class="btn btn--ghost btn--sm btn--block me__out" id="btnOut">Keluar</button>`;
@@ -661,7 +663,68 @@ function mergePosts(list) {
 function profileLink(id) { return `${location.origin}${location.pathname}?u=${encodeURIComponent(id)}`; }
 const monthYear = (iso) => new Date(iso).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
 
+/* ---------------- Kartu anggota ---------------- */
+function renderMemberCard() {
+  const el = $("#memberCard"); if (!el) return;
+  const pr = state.profile, u = state.user;
+  if (!onProfile() || !u || !pr || typeof pr !== "object" || pr.id !== u.id) { el.hidden = true; el.innerHTML = ""; el.dataset.key = ""; return; }
+  el.hidden = false;
+  const key = u.card ? [u.card.token, u.name, u.city, u.avatar_url].join("|") : "none";
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = u.card ? memberCardHTML(u) : noCardHTML();
+  fillQR(el);
+}
+
+async function saveCard(btn) {
+  const u = state.user; if (!u?.card) return;
+  btn.disabled = true;
+  try {
+    const blob = await cardPNG(u);
+    const name = `kartu-anggota-${u.card.code}.png`;
+    const file = new File([blob], name, { type: "image/png" });
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Kartu anggota Ternak Mulyono" }); return; } catch (e) { if (e.name === "AbortError") return; }
+    }
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Gambar kartu disimpan.");
+  } catch { toast("Gambar kartu gagal dibuat. Coba lagi."); } finally { btn.disabled = false; }
+}
+
+let cekToken = null;
+async function openCek(token) {
+  cekToken = token;
+  const dlg = $("#cekDialog"), box = $("#cekInner");
+  box.innerHTML = verifyHTML(null, { loading: true });
+  if (!dlg.open) dlg.showModal();
+  let r;
+  try { r = await api.verifyCard(token); } catch (e) { r = { error: e.message, notFound: e.status === 404 }; }
+  if (cekToken === token) box.innerHTML = verifyHTML(r);
+}
+
+function bindCard() {
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-card-zoom]") && state.user?.card) {
+      $("#qrInner").innerHTML = zoomHTML(state.user);
+      fillQR($("#qrInner"));
+      $("#qrDialog").showModal();
+    }
+    const sv = e.target.closest("[data-card-save]");
+    if (sv) saveCard(sv);
+    const rt = e.target.closest("[data-card-rotate]");
+    if (rt && confirm("Ganti kode QR? QR lama, termasuk gambar kartu yang sudah kamu simpan atau bagikan, langsung tidak berlaku. Nomor anggotamu tetap sama.")) {
+      rt.disabled = true;
+      api.rotateCard().then(() => toast("Kode QR sudah diganti. Simpan ulang gambar kartumu kalau perlu.")).catch((err) => toast(err.message)).finally(() => { rt.disabled = false; });
+    }
+    if (e.target.closest("[data-cek-retry]") && cekToken) openCek(cekToken);
+    if (e.target.closest("#cekDialog [data-profile]")) $("#cekDialog").close();
+  });
+}
+
 function renderProfile() {
+  renderMemberCard();
   const el = $("#profileCard"); if (!el) return;
   if (!onProfile()) { el.hidden = true; el.innerHTML = ""; if (document.title !== BASE_TITLE) document.title = BASE_TITLE; return; }
   el.hidden = false;
@@ -704,7 +767,7 @@ function renderProfile() {
   el.className = "kta";
   el.innerHTML = `<div class="kta__band" aria-hidden="true"></div>
     <div class="kta__body">
-      <p class="kta__kind">Kartu anggota Termul</p>
+      <p class="kta__kind">Profil anggota</p>
       <div class="kta__id">${own ? `<button class="kta__ava" data-edit-profile aria-label="Ganti foto profil">${avatarHTML(pr, "ava--xl")}<span class="kta__ava-pen" aria-hidden="true">✎</span></button>` : avatarHTML(pr, "ava--xl")}
         <div class="kta__who">
           <h2 class="kta__name">${esc(pr.name || "Anggota baru")}</h2>
@@ -1153,13 +1216,21 @@ async function loadPosts() {
   bindGlobal();
   bindNotifs();
   bindPush();
+  bindCard();
+  // QR kartu anggota dipindai: ./?kartu=KODE
+  const kartu = new URLSearchParams(location.search).get("kartu");
+  if (kartu) {
+    openCek(kartu);
+    const q = new URLSearchParams(location.search); q.delete("kartu");
+    history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
+  }
   let first = true, openedFromUrl = false;
   watchVersion();
   api.onAuth(async (user) => {
     if (!user && LOGIN.google) (window.requestIdleCallback || setTimeout)(() => api.preloadGoogle?.());
     const changed = (user?.id || null) !== (state.user?.id || null);
     state.user = user;
-    renderTopbar(); renderMe(); renderComposer();
+    renderTopbar(); renderMe(); renderComposer(); renderMemberCard();
     if (user && !changed) state.posts.forEach((p) => { if (p.user_id === user.id) p.author = { ...p.author, name: user.name, avatar_url: user.avatar_url || null }; });
     if (!first && !changed) renderPosts(); // status akun berubah: perbarui form komentar
     if (user && !user.name) openAuth("profile");

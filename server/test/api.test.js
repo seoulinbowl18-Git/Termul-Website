@@ -8,6 +8,7 @@ import http from "node:http";
 import { loadConfig } from "../src/config.js";
 import { connect } from "../src/db.js";
 import { createApp } from "../src/app.js";
+import { backfillCards } from "../src/cards.js";
 
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const vapid = (() => {
@@ -502,4 +503,65 @@ test("pengalihan domain: /admin/ dan /moderasi/ diarahkan ke alamat tanpa garis 
   const page = await fetch(base + "/admin");
   assert.equal(page.status, 200);
   assert.match(await page.text(), /Panel admin/);
+});
+
+test("kartu anggota: nomor urut untuk akun WhatsApp, QR bisa dicek siapa saja, kode bisa diganti", async () => {
+  const P = await login("0812 7200 0001", "Pardi");
+  const Q = await login("0812 7200 0002", "Qori");
+  const pc = (await P.call("GET", "/api/auth/me")).body.user.card;
+  const qc = (await Q.call("GET", "/api/auth/me")).body.user.card;
+  assert.match(pc.code, /^TM-\d{6}$/);
+  assert.equal(qc.no, pc.no + 1, "nomor anggota berurutan");
+  assert.match(pc.token, /^[A-HJ-NP-Z2-9]{12}$/);
+  assert.notEqual(pc.token, qc.token);
+
+  // masuk lagi dengan nomor yang sama: kartunya tetap
+  const again = await s.users.findOne({ phone: "6281272000001" });
+  assert.equal(again.member_no, pc.no);
+
+  // akun Google tidak dapat kartu
+  const G = client();
+  assert.equal((await G.call("POST", "/api/auth/firebase", { id_token: fbToken({ sub: "fb-kartu", firebase: { sign_in_provider: "google.com", identities: { "google.com": ["google-kartu"] } } }) })).status, 200);
+  assert.equal((await G.call("GET", "/api/auth/me")).body.user.card, null);
+
+  // cek kartu tanpa login; huruf kecil tetap dikenali; nomor WA tidak ikut keluar
+  const guest = client();
+  const ok = await guest.call("GET", "/api/cards/" + pc.token.toLowerCase());
+  assert.equal(ok.status, 200);
+  assert.deepEqual([ok.body.status, ok.body.code, ok.body.name, ok.body.city, ok.body.id], ["aktif", pc.code, "Pardi", "Solo", P.id]);
+  assert.ok(!JSON.stringify(ok.body).includes("6281272000001"), "nomor WA tidak bocor");
+  assert.equal((await guest.call("GET", "/api/cards/ZZZZZZZZZZZZ")).status, 404);
+  assert.equal((await guest.call("GET", "/api/cards/abc")).status, 404);
+  assert.equal((await guest.call("GET", "/api/cards/" + encodeURIComponent('{"$gt":""}'))).status, 404);
+
+  // ganti kode: QR lama tidak berlaku, nomor anggota tetap
+  assert.equal((await guest.call("POST", "/api/me/card/rotate")).status, 401);
+  assert.equal((await G.call("POST", "/api/me/card/rotate")).status, 400, "akun Google tidak punya kartu");
+  const rot = await P.call("POST", "/api/me/card/rotate");
+  assert.equal(rot.status, 200);
+  assert.equal(rot.body.card.no, pc.no);
+  assert.notEqual(rot.body.card.token, pc.token);
+  assert.equal((await guest.call("GET", "/api/cards/" + pc.token)).status, 404, "QR lama tidak berlaku");
+  assert.equal((await guest.call("GET", "/api/cards/" + rot.body.card.token)).body.status, "aktif");
+
+  // akun diblokir: kartu tidak berlaku, nama dan foto tidak ditampilkan
+  const qid = (await s.users.findOne({ phone: "6281272000002" }))._id;
+  await s.restrictions.insertOne({ _id: qid, status: "diblokir", reason: "tes", created_at: new Date() });
+  const banned = await guest.call("GET", "/api/cards/" + qc.token);
+  assert.deepEqual(banned.body, { status: "dibatasi", code: qc.code });
+  await s.restrictions.deleteOne({ _id: qid });
+
+  // akun WhatsApp lama tanpa kartu: diberi nomor saat server menyala, urut sesuai tanggal daftar
+  const older = await s.users.insertOne({ phone: "6281272000098", provider: "whatsapp", name: "Lama", role: "anggota", created_at: new Date(Date.now() - 2 * 864e5) });
+  const newer = await s.users.insertOne({ phone: "6281272000099", provider: "whatsapp", name: "Baru", role: "anggota", created_at: new Date(Date.now() - 864e5) });
+  assert.ok(await backfillCards(s) >= 2);
+  const [o, n] = await Promise.all([s.users.findOne({ _id: older.insertedId }), s.users.findOne({ _id: newer.insertedId })]);
+  assert.equal(n.member_no, o.member_no + 1);
+  assert.equal(await backfillCards(s), 0, "tidak dobel");
+
+  // admin bisa mencari anggota dengan nomor kartu
+  await s.users.updateOne({ phone: "6281272000002" }, { $set: { role: "admin" } });
+  const found = (await Q.call("GET", "/api/admin/users?q=" + encodeURIComponent(pc.code))).body;
+  assert.deepEqual(found.map((u) => u.member_code), [pc.code]);
+  await s.users.updateOne({ phone: "6281272000002" }, { $set: { role: "anggota" } });
 });

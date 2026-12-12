@@ -1,6 +1,6 @@
 // Panel admin: angka ringkas, cari anggota, atur peran (anggota / moderator / admin).
 import { oid, fail, sid, effRestriction } from "./util.js";
-import { isAdmin, ROLES } from "./model.js";
+import { isAdmin, ROLES, memberCode } from "./model.js";
 
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -43,6 +43,8 @@ export default function adminRoutes(r, { s, cfg }) {
       const digits = q.replace(/\D/g, "");
       const or = [{ name: { $regex: esc(q), $options: "i" } }, { email: { $regex: esc(q.toLowerCase()) } }];
       if (digits.length >= 4) or.push({ phone: { $regex: esc(digits.replace(/^0/, "")) } });
+      const tm = q.match(/^tm[-\s]?0*(\d{1,9})$/i); // nomor anggota, mis. TM-000012
+      if (tm) or.push({ member_no: Number(tm[1]) });
       and.push({ $or: or });
     }
     const list = await s.users.find(and.length ? { $and: and } : {}).sort({ created_at: -1 }).limit(50).toArray();
@@ -52,7 +54,7 @@ export default function adminRoutes(r, { s, cfg }) {
     if (!q && !role) list.sort((a, b) => (rank[a.role] ?? 2) - (rank[b.role] ?? 2));
     res.json(list.map((u) => ({
       id: sid(u._id), name: u.name || "", city: u.city || "", role: u.role || "anggota", owner: isOwner(u),
-      provider: u.provider, contact: u.phone ? "+" + u.phone.replace(/^\+/, "") : u.email || "",
+      provider: u.provider, member_code: u.member_no ? memberCode(u.member_no) : null, contact: u.phone ? "+" + u.phone.replace(/^\+/, "") : u.email || "",
       created_at: u.created_at, post_count: posts.get(String(u._id)) || 0,
       restriction: effRestriction(restr.get(String(u._id))),
     })));

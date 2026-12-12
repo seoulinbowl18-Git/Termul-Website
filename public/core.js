@@ -103,6 +103,8 @@ async function avatarBlob(file, size = 320) {
   } finally { URL.revokeObjectURL(url); }
 }
 const blobToDataURL = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+// kode kartu anggota di mode demo (di server dibuat acak 12 huruf yang sama polanya)
+const demoCardToken = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x & 31]).join("");
 
 /* ---------------- pembatasan akun ---------------- */
 // status efektif: bisukan yang sudah lewat masanya dianggap aktif lagi
@@ -273,13 +275,22 @@ function DemoBackend() {
       await new Promise((r) => setTimeout(r, 400));
       if (!pendingOtp || pendingOtp.phone !== phone || pendingOtp.code !== code) throw new Error("Kode tidak cocok. Periksa lagi pesan WhatsApp-mu.");
       pendingOtp = null;
-      write(K.user, { id: "me-wa-" + phone, name: "", provider: "whatsapp", phone: "+62" + phone, role: "anggota" });
+      const old = read(K.user, null);
+      write(K.user, { id: "me-wa-" + phone, name: "", provider: "whatsapp", phone: "+62" + phone, role: "anggota",
+        card: old?.phone === "+62" + phone && old.card ? old.card : { no: 1, code: "TM-000001", token: demoCardToken(), since: new Date().toISOString() } });
       emit();
     },
     async updateProfile(patch) { write(K.user, { ...read(K.user, {}), ...patch }); emit(); },
     async setAvatar(file) { const url = await blobToDataURL(await avatarBlob(file, 160)); write(K.user, { ...read(K.user, {}), avatar_url: url }); emit(); },
     async removeAvatar() { write(K.user, { ...read(K.user, {}), avatar_url: null }); emit(); },
     async modResetAvatar() { throw new Error("Di mode demo, anggota lain tidak punya foto unggahan."); },
+    async rotateCard() { const u = read(K.user, {}); if (!u.card) throw new Error("Kartu anggota hanya untuk akun yang masuk lewat WhatsApp."); write(K.user, { ...u, card: { ...u.card, token: demoCardToken() } }); emit(); },
+    async verifyCard(token) {
+      await new Promise((r) => setTimeout(r, 300));
+      const u = read(K.user, null);
+      if (!u?.card || u.card.token !== String(token).toUpperCase()) throw Object.assign(new Error("Kartu tidak dikenali."), { status: 404 });
+      return { status: "aktif", code: u.card.code, id: u.id, name: u.name, city: u.city || "", avatar_url: u.avatar_url || null, since: u.card.since };
+    },
     async signOut() { localStorage.removeItem(K.user); emit(); },
     async listUserPosts(userId) { return (await this.listPosts()).filter((p) => p.user_id === userId); },
     async getProfile(id) {
@@ -606,6 +617,8 @@ function ApiBackend() {
       current = withRestriction(r.user); emit();
     },
     async modResetAvatar(userId) { await call("POST", "/mod/avatar-reset", { user: userId }); },
+    async rotateCard() { const r = await call("POST", "/me/card/rotate"); current = withRestriction({ ...current, card: r.card }); emit(); },
+    verifyCard(token) { return call("GET", "/cards/" + encodeURIComponent(token)); },
     async signOut() { await call("POST", "/auth/logout").catch(() => {}); current = null; emit(); },
 
     async listPosts(userId) { return call("GET", "/posts" + (userId ? `?user=${encodeURIComponent(userId)}` : "")); },

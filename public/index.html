@@ -146,6 +146,7 @@
 
     <main class="feedcol" id="feed" tabindex="-1">
       <section class="kta" id="profileCard" aria-label="Profil anggota" hidden></section>
+      <section class="kartu" id="memberCard" aria-label="Kartu anggota" hidden></section>
       <div class="composer" id="composer"></div>
 
       <div class="feedbar">
@@ -232,6 +233,18 @@
       <p class="hidden__lede">Kiriman dan komentar akun ini tidak muncul di feed-mu, dan kamu tidak mendapat notifikasi komentar darinya. Mereka tidak diberi tahu dan tetap bisa melihat kirimanmu. <span id="hiddenCount" class="hidden__count"></span></p>
       <ul class="hid__list" id="hiddenList"></ul>
     </div>
+  </dialog>
+
+  <!-- QR kartu anggota, besar untuk dipindai -->
+  <dialog class="sheet sheet--qrz" id="qrDialog" aria-label="QR kartu anggota">
+    <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
+    <div class="qrz" id="qrInner"></div>
+  </dialog>
+
+  <!-- Hasil cek kartu anggota dari QR -->
+  <dialog class="sheet sheet--cek" id="cekDialog" aria-labelledby="cekTitle">
+    <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
+    <div id="cekInner"></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -172,6 +172,17 @@ Setiap anggota punya halaman profil berbentuk **kartu anggota Termul**. Isinya:
 
 Angka di profil hanya menghitung konten yang tampil di feed, jadi kiriman yang dihapus moderator tidak ikut terhitung.
 
+## Kartu anggota Ternak Mulyono
+
+- Setiap akun yang masuk lewat **WhatsApp** otomatis mendapat nomor anggota berurutan (`TM-000001`, `TM-000002`, ...) dan kartu ber-QR di **Profilku**. Akun WhatsApp lama diberi nomor saat server menyala, urut sesuai tanggal daftar.
+- Akun yang masuk lewat Google tidak mendapat kartu, karena nomor WA-nya belum dipastikan dengan kode OTP.
+- QR berisi `https://ternakmulyono.my.id/?kartu=KODE`. KODE adalah 12 huruf acak, bukan nomor anggota, jadi kartu tidak bisa dipalsukan dengan menebak nomor urut. Siapa pun yang memindai bisa melihat nama, foto, posko, nomor, dan tanggal bergabung. Nomor WA tidak pernah ditampilkan.
+- Akun yang diblokir: kartunya tampil "Tidak berlaku" tanpa nama dan foto.
+- Anggota bisa **Perbesar QR** (untuk dipindai di acara), **Simpan gambar kartu** (PNG 1011×638, ukuran KTP 300 dpi), dan **Ganti kode QR** (QR lama langsung tidak berlaku, nomor anggota tetap).
+- Admin bisa mencari anggota dengan nomor kartu, misalnya `TM-000012`.
+- API: `GET /api/cards/{kode}` (publik, juga `api.ternakmulyono.my.id/v1/cards/{kode}`), `POST /api/me/card/rotate`.
+- Pembuat QR: `public/vendor/qrcode.js` (qrcode-generator 1.4.4, lisensi MIT), berjalan di browser tanpa layanan luar.
+
 ## Notifikasi push browser
 Kabar tetap masuk walau Termul sedang tidak dibuka. Isinya sama dengan panel notifikasi: komentar baru, konten dihapus, akun dibatasi, dan akun dipulihkan.
 - **Menyalakan:** buka panel notifikasi lalu tekan **Nyalakan**. Termul juga menawarkannya sekali, tepat setelah kamu posting pertama kali. Izin browser hanya diminta saat tombol ditekan, tidak pernah saat halaman dibuka.

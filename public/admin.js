@@ -55,7 +55,7 @@ function userRow(u) {
     ${avatarHTML(u)}
     <div class="adm__who">
       <p class="adm__name">${esc(u.name || "Tanpa nama")}${u.owner ? ' <span class="adm__you adm__owner">Pemilik</span>' : ""}${self ? ' <span class="adm__you">Kamu</span>' : ""}</p>
-      <p class="adm__meta">${[u.city, u.contact, `${fmtN(u.post_count || 0)} kiriman`, u.created_at ? `gabung ${timeAgo(u.created_at)}` : ""].filter(Boolean).map(esc).join(" · ")}</p>
+      <p class="adm__meta">${[u.member_code, u.city, u.contact, `${fmtN(u.post_count || 0)} kiriman`, u.created_at ? `gabung ${timeAgo(u.created_at)}` : ""].filter(Boolean).map(esc).join(" · ")}</p>
       ${r ? `<p class="adm__restr">${r.status === "diblokir" ? "Diblokir" : "Dibisukan"}</p>` : ""}
     </div>
     <div class="adm__set">

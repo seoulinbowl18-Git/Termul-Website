@@ -1,3 +1,4 @@
+import { cardRoutes, ensureCard } from "./cards.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { HttpError, rateLimiter, sha256, safeEqual } from "./util.js";
@@ -95,7 +96,10 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
     if (token) {
       const sess = await s.sessions.findOne({ token_hash: sha256(token), expires_at: { $gt: new Date() } });
       const u = sess && await s.users.findOne({ _id: sess.user_id });
-      if (u) { u.restriction = await loadRestriction(s, u._id); req.user = u; req.session = sess; }
+      if (u) {
+        if (u.phone && !u.member_no) Object.assign(u, await ensureCard(s, u)); // akun WA lama tanpa kartu
+        u.restriction = await loadRestriction(s, u._id); req.user = u; req.session = sess;
+      }
     }
     next();
   });
@@ -109,6 +113,7 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   socialRoutes(api, ctx);
   modRoutes(api, ctx);
   adminRoutes(api, ctx);
+  cardRoutes(api, ctx);
   api.use((req) => { throw new HttpError(404, "Alamat API tidak dikenal."); });
   api.use((err, req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

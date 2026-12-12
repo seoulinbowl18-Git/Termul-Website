@@ -800,3 +800,86 @@ a.me__name { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .bob, .hero__badge svg, .hero__line > span, .hero__line mark, .holo-wrap, .hero__st > *, .hero__kite { animation: none !important; }
 }
+
+/* ---------------- Kartu anggota Ternak Mulyono ---------------- */
+.me__kartu {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 12px; padding: 8px 10px;
+  border: 2px solid var(--tinta); border-radius: var(--r-tag); background: var(--kuning); color: var(--tinta);
+  text-decoration: none; font-size: var(--t-xs); font-weight: 700; box-shadow: 2px 2px 0 var(--tinta);
+}
+.me__kartu b { font-family: var(--display); font-weight: 400; font-size: var(--t-sm); letter-spacing: .02em; }
+.me__kartu:hover { background: #FFD62E; }
+
+.kartu { margin-bottom: 18px; }
+.kartu[hidden] { display: none; }
+.kartu__card {
+  position: relative; overflow: hidden; background: var(--kertas);
+  border: 2px solid var(--tinta); border-radius: 18px; box-shadow: 6px 6px 0 var(--tinta);
+}
+.kartu__band { height: 18px; --k: 9px; background: var(--plaid); border-bottom: 2px solid var(--tinta); }
+.kartu__brand {
+  margin: 0; padding: 14px 20px 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
+  font-family: var(--display); font-size: var(--t-lg); line-height: 1;
+}
+.kartu__brand small { font-family: var(--font); font-size: var(--t-xs); font-weight: 700; color: var(--tinta-3); }
+.kartu__main {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who qr" "meta qr";
+  gap: 14px 18px; padding: 14px 20px 20px; align-items: start;
+}
+.kartu__who { grid-area: who; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kartu__ava { width: 64px; height: 64px; font-size: 1.4rem; border: 2px solid var(--tinta); border-radius: 10px; }
+.kartu__txt { min-width: 0; }
+.kartu__name { margin: 0; font-family: var(--display); font-size: var(--t-lg); line-height: 1.05; overflow-wrap: anywhere; }
+.kartu__posko { margin: 4px 0 0; font-weight: 700; color: var(--merah); font-size: var(--t-sm); }
+.kartu__meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; align-self: end; }
+.kartu__meta div { display: flex; flex-direction: column; }
+.kartu__meta dt { font-size: var(--t-xs); color: var(--tinta-3); }
+.kartu__meta dd { order: 1; margin: 2px 0 0; font-weight: 800; }
+.kartu__meta .kartu__no { font-family: var(--display); font-weight: 400; font-size: var(--t-lg); line-height: 1; letter-spacing: .02em; }
+.kartu__qr {
+  grid-area: qr; width: clamp(116px, 26vw, 168px); aspect-ratio: 1; padding: 0; cursor: zoom-in;
+  background: #fff; border: 2px solid var(--tinta); border-radius: 12px; box-shadow: 4px 4px 0 var(--biru); overflow: hidden;
+}
+.kartu__qr span, .kartu__qr svg, .qrz__qr svg { display: block; width: 100%; height: 100%; }
+.kartu__qr:focus-visible { outline: 3px solid var(--biru); outline-offset: 3px; }
+.kartu__note { margin: 14px 2px 0; max-width: 62ch; font-size: var(--t-sm); color: var(--tinta-2); }
+.kartu__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kartu__none { padding: 16px 18px; border: 2px dashed var(--jahit); border-radius: 12px; background: var(--kertas); }
+.kartu__none p { margin: 0; font-size: var(--t-sm); color: var(--tinta-2); max-width: 62ch; }
+.kartu__none .kartu__none-t { margin-bottom: 6px; font-weight: 800; font-size: var(--t-base); color: var(--tinta); }
+
+/* QR besar untuk dipindai di acara */
+.sheet--qrz { width: min(400px, calc(100vw - 24px)); }
+.qrz { padding: 28px 28px 24px; text-align: center; }
+.qrz__name { margin: 0 32px; font-family: var(--display); font-size: var(--t-lg); line-height: 1.05; overflow-wrap: anywhere; }
+.qrz__no { margin: 6px 0 16px; font-weight: 800; color: var(--merah); letter-spacing: .02em; }
+.qrz__qr { width: min(300px, 100%); aspect-ratio: 1; margin: 0 auto; border: 2px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #fff; }
+.qrz__hint { margin: 14px 0 0; font-size: var(--t-sm); color: var(--tinta-3); }
+
+/* hasil cek kartu */
+.cek { padding: 28px; }
+.cek--loading { padding: 40px 28px; }
+.cek__state { margin: 0; font-weight: 700; color: var(--tinta-3); }
+.cek__stamp {
+  display: inline-block; margin: 0 0 16px; padding: 6px 14px; border: 3px solid currentColor; border-radius: 8px;
+  font-family: var(--display); font-size: var(--t-md); line-height: 1; transform: rotate(-3deg);
+}
+.cek--ok .cek__stamp { color: var(--wa); background: #E3F8EC; }
+.cek--bad .cek__stamp { color: var(--merah); background: #FFEBDD; }
+.cek__who { display: flex; align-items: center; gap: 14px; }
+.cek__who .sheet__title { font-size: var(--t-lg); overflow-wrap: anywhere; }
+.cek__posko { margin: 4px 0 0; font-weight: 700; color: var(--merah); }
+.cek__meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 18px 0 0; padding: 12px 0; border-top: 1.5px dashed var(--jahit); border-bottom: 1.5px dashed var(--jahit); }
+.cek__meta div { display: flex; flex-direction: column; }
+.cek__meta dt { font-size: var(--t-xs); color: var(--tinta-3); }
+.cek__meta dd { order: 1; margin: 2px 0 0; font-weight: 800; }
+.cek__lede { margin: 14px 0 0; color: var(--tinta-2); }
+.cek__acts { display: flex; gap: 8px; margin-top: 18px; }
+
+@media (max-width: 560px) {
+  .kartu__brand { padding: 12px 14px 0; font-size: var(--t-md); }
+  .kartu__main { grid-template-areas: "who who" "meta qr"; padding: 12px 14px 16px; gap: 12px; }
+  .kartu__ava { width: 54px; height: 54px; }
+  .kartu__meta { flex-direction: column; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .cek__stamp { transform: none; } }
