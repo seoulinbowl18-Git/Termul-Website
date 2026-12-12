@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF6A13">
+<title>Termul · Tidak ada sinyal</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --tinta:#141217; --tang:#FF6A13; --kertas:#FFFDF9; --lantai:#FFF5EA; --kuning:#FFE15A; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100svh; display:grid; place-items:center; padding:24px; background:var(--lantai);
+    font: 400 1rem/1.5 "Gabarito", system-ui, sans-serif; color:var(--tinta); }
+  .box { max-width: 380px; width:100%; background:var(--kertas); border:2.5px solid var(--tinta); border-radius:22px;
+    box-shadow: 6px 6px 0 var(--tinta); padding: 28px 24px 24px; text-align:center; }
+  .stamp { width:72px; height:72px; margin: 0 auto 18px; border:3px solid var(--tinta); border-radius:16px; box-shadow:4px 4px 0 var(--tinta);
+    background: repeating-linear-gradient(90deg, rgb(200 16 46 / .82) 0 13px, transparent 0 26px),
+      repeating-linear-gradient(0deg, rgb(27 42 107 / .78) 0 13px, transparent 0 26px), #fff; }
+  h1 { font: 400 1.75rem/1.1 "Bagel Fat One", "Gabarito", sans-serif; margin: 0 0 10px; }
+  p { margin: 0 0 20px; color:#4a4550; }
+  button { font: 800 1rem "Gabarito", system-ui, sans-serif; color:var(--tinta); background:var(--kuning); border:2.5px solid var(--tinta);
+    border-radius:999px; padding: 12px 22px; box-shadow:3px 3px 0 var(--tinta); cursor:pointer; }
+  button:active { transform: translate(3px,3px); box-shadow:none; }
+  button:focus-visible { outline: 3px solid var(--tang); outline-offset: 3px; }
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="stamp" aria-hidden="true"></div>
+    <h1>Lagi tidak ada sinyal</h1>
+    <p>Termul butuh internet untuk memuat kiriman. Sambungkan data atau Wi‑Fi, lalu coba lagi.</p>
+    <button type="button" onclick="location.reload()">Coba lagi</button>
+  </main>
+  <script>addEventListener("online", () => location.reload());</script>
+</body>
+</html>

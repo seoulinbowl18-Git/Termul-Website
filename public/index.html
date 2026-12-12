@@ -9,6 +9,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Termul">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>/* tangkap tawaran pasang dari browser sebelum app.js selesai dimuat */
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__termulInstall = e; });</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@400..900&display=swap" rel="stylesheet">
@@ -142,6 +147,14 @@
         </button>
       </nav>
       <div class="me" id="meCard"></div>
+      <section class="instcard" id="installCard" hidden>
+        <span class="instcard__icon" aria-hidden="true"></span>
+        <div>
+          <h2 class="instcard__title">Termul sebagai aplikasi</h2>
+          <p class="instcard__text">Buka langsung dari layar utama, tanpa mengetik alamat.</p>
+          <button class="btn btn--sm instcard__btn" type="button" data-install>Pasang aplikasi</button>
+        </div>
+      </section>
     </aside>
 
     <main class="feedcol" id="feed" tabindex="-1">
@@ -179,6 +192,13 @@
     </aside>
   </div>
 
+  <aside class="instbar" id="installBar" aria-label="Pasang aplikasi" hidden>
+    <span class="instbar__icon" aria-hidden="true"></span>
+    <p class="instbar__text" id="installBarText">Pasang Termul di layar utama HP-mu.</p>
+    <button class="btn btn--sm instbar__btn" type="button" data-install>Pasang</button>
+    <button class="instbar__x" type="button" data-install-dismiss aria-label="Tutup tawaran pasang">×</button>
+  </aside>
+
   <nav class="bottombar" aria-label="Navigasi bawah">
     <button data-view="all" class="is-active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span>Beranda</span></button>
     <button data-view="media"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg><span>Media</span></button>
@@ -186,6 +206,12 @@
     <button data-view="liked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V21H3V11zM7 11l4-8c1.7 0 3 1.3 3 3v3h5.5a2 2 0 0 1 2 2.4l-1.6 7.6a2 2 0 0 1-2 1.6H7"/></svg><span>Dukungan</span></button>
     <button data-view="mine"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Akun</span></button>
   </nav>
+
+  <!-- Pasang aplikasi -->
+  <dialog class="sheet sheet--install" id="installDialog" aria-labelledby="installTitle">
+    <form method="dialog" class="sheet__close"><button aria-label="Tutup">×</button></form>
+    <div class="inst" id="installBody"></div>
+  </dialog>
 
   <!-- Login -->
   <dialog class="sheet" id="authDialog" aria-labelledby="authTitle">

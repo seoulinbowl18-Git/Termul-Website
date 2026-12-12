@@ -252,3 +252,23 @@ Pilihan pribadi tiap anggota, tanpa moderator. Bedanya dengan blokir moderator: 
 - Kalau anggota sudah ramai, pindahkan foto/video ke penyimpanan objek (Cloudflare R2/S3) dan batas laju ke Redis.
 - Notifikasi lewat WhatsApp untuk kabar penting dari moderator.
 - Balasan bertingkat di komentar dan foto profil yang bisa diunggah sendiri.
+
+## Aplikasi yang bisa dipasang (PWA)
+
+Termul bisa dipasang di HP dan laptop seperti aplikasi biasa, tanpa Play Store atau App Store.
+
+- **Android (Chrome, Edge, Samsung Internet):** muncul banner "Pasang Termul di layar utama HP-mu" di atas bilah bawah. Tombol **Pasang** membuka jendela pasang bawaan browser. Banner yang ditutup tidak muncul lagi selama 14 hari.
+- **iPhone/iPad:** banner yang sama membuka panduan **Bagikan → Tambahkan ke Layar Utama** (Apple tidak menyediakan tombol pasang).
+- **Dibuka dari Facebook, Instagram, TikTok, atau Line:** browser di dalam aplikasi itu tidak bisa memasang, jadi anggota diarahkan membuka Termul di Chrome atau Safari, dengan tombol **Salin tautan**.
+- **Laptop:** kartu "Termul sebagai aplikasi" di kolom kiri.
+- **Profil sendiri:** tombol **Pasang aplikasi** selalu tersedia selama Termul belum terpasang.
+- Semua tawaran pasang hilang saat Termul sudah dibuka sebagai aplikasi.
+
+Ikon di layar utama punya pintasan (tekan lama ikonnya di Android): **Tulis kiriman** (`./?tulis=1`), **Kartu anggota** (`./?kartuku=1`), dan **Notifikasi** (`./?notif=1`).
+
+Berkas terkait:
+
+- `public/manifest.webmanifest`: nama, warna, ikon (biasa dan *maskable*), pintasan.
+- `public/sw.js`: service worker. Halaman, kode, dan data `/api` **selalu** diambil dari jaringan supaya anggota tidak pernah memakai versi basi. Yang disimpan hanya `offline.html`, ikon, gambar statis, dan huruf. Saat sinyal hilang, anggota melihat halaman "Lagi tidak ada sinyal" yang otomatis memuat ulang ketika internet kembali. Kalau gambar di `icons/` atau `images/` diganti, naikkan `CACHE` (misalnya `termul-v2`).
+- `public/install.js`: tombol pasang, banner HP, dan panduan per perangkat.
+- `public/icons/`: `icon-*.png` (sudut membulat), `maskable-*.png` (penuh, untuk Android), `apple-touch-icon.png` (iPhone).

@@ -4,6 +4,7 @@ import { isModRole,
   REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg,
 } from "./core.js";
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
+import { bindInstall, canInstall } from "./install.js";
 import { initHero } from "./hero.js";
 import { memberCardHTML, noCardHTML, zoomHTML, verifyHTML, fillQR, cardPNG } from "./kartu.js";
 
@@ -766,6 +767,7 @@ function renderProfile() {
   const acts = own
     ? `<button class="btn btn--primary btn--sm" data-edit-profile>Ubah profil</button>
        <button class="btn btn--ghost btn--sm" data-share-profile>Bagikan profil</button>
+       ${canInstall() ? '<button class="btn btn--ghost btn--sm" data-install>Pasang aplikasi</button>' : ""}
        <button class="btn btn--ghost btn--sm" data-open-hidden>Akun disembunyikan${state.hidden.size ? ` (${state.hidden.size})` : ""}</button>
        ${isModRole(u) ? `<a class="btn btn--ghost btn--sm" href="moderasi.html">Panel moderator</a>` : ""}${u.role === "admin" ? `<a class="btn btn--ghost btn--sm" href="admin.html">Panel admin</a>` : ""}
        <button class="btn btn--ghost btn--sm" data-signout>Keluar</button>`
@@ -1227,6 +1229,14 @@ async function loadPosts() {
   bindNotifs();
   bindPush();
   bindCard();
+  bindInstall({ onChange: () => renderProfile() });
+  // pintasan dari ikon aplikasi: ./?app=1, ./?tulis=1, ./?kartuku=1 (lihat manifest.webmanifest)
+  const sp = new URLSearchParams(location.search);
+  const shortcut = sp.has("tulis") ? "tulis" : sp.has("kartuku") ? "kartuku" : null;
+  if (["app", "tulis", "kartuku"].some((k) => sp.has(k))) {
+    ["app", "tulis", "kartuku"].forEach((k) => sp.delete(k));
+    history.replaceState(null, "", location.pathname + (sp.size ? "?" + sp : "") + location.hash);
+  }
   // QR kartu anggota dipindai: ./?kartu=KODE
   const kartu = new URLSearchParams(location.search).get("kartu");
   if (kartu) {
@@ -1251,7 +1261,13 @@ async function loadPosts() {
       refreshPush();
       await Promise.all([loadNotifs(), loadPosts()]);
       const uParam = new URLSearchParams(location.search).get("u");
-      if (uParam && (!openedFromUrl || onProfile())) { openedFromUrl = true; openProfile(uParam, { push: false }); }
+      if (shortcut && !openedFromUrl) {
+        openedFromUrl = true;
+        if (!user) openAuth();
+        else if (shortcut === "tulis") focusComposer();
+        else { await openProfile(user.id); $("#memberCard")?.scrollIntoView({ block: "start" }); }
+      }
+      else if (uParam && (!openedFromUrl || onProfile())) { openedFromUrl = true; openProfile(uParam, { push: false }); }
       else if (!openedFromUrl && /[?&](post|notif)=/.test(location.search)) {
         openedFromUrl = true;
         openFromUrl(location.href);
