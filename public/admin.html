@@ -58,6 +58,38 @@
       <div id="undHistory"></div>
     </section>
 
+    <section class="aev" id="acara" aria-labelledby="aevTitle">
+      <div class="adm__head">
+        <h2 class="adm__h" id="aevTitle">Acara</h2>
+        <button class="btn btn--primary btn--sm" type="button" id="aevNew">Tambah acara</button>
+      </div>
+      <p class="adm__hint">Acara, kegiatan, bonus, dan lomba yang kamu tambahkan di sini langsung tampil di tab Acara untuk semua orang. Acara yang tanggalnya sudah lewat pindah sendiri ke bagian "Sudah lewat".</p>
+      <form class="aev__form" id="aevForm" hidden novalidate>
+        <h3 class="aev__ftitle" id="aevFormTitle">Acara baru</h3>
+        <div class="aev__grid">
+          <label class="aev__f"><span>Jenis</span>
+            <select name="kind" required><option value="acara">Acara</option><option value="kegiatan">Kegiatan</option><option value="bonus">Bonus</option><option value="lomba">Lomba</option></select></label>
+          <label class="aev__f aev__f--wide"><span>Judul</span><input name="title" maxlength="90" required placeholder="Kopdar Termul Solo Raya"></label>
+          <label class="aev__f"><span>Mulai</span><input name="starts_at" type="datetime-local" required></label>
+          <label class="aev__f"><span>Selesai <small>(boleh kosong)</small></span><input name="ends_at" type="datetime-local"></label>
+          <label class="aev__f aev__f--wide"><span>Tempat <small>(tulis "Online" kalau daring)</small></span><input name="place" maxlength="80" placeholder="Taman Balekambang, Solo"></label>
+          <label class="aev__f aev__f--wide"><span>Keterangan</span><textarea name="body" maxlength="600" rows="4" placeholder="Apa yang terjadi, siapa yang boleh ikut, apa yang perlu dibawa."></textarea></label>
+          <label class="aev__f"><span>Tulisan tombol <small>(boleh kosong)</small></span><input name="link_label" maxlength="30" placeholder="Daftar via WhatsApp"></label>
+          <label class="aev__f"><span>Tautan tombol</span><input name="link_url" type="url" inputmode="url" placeholder="https://wa.me/628…"></label>
+          <div class="aev__f aev__f--wide"><span>Gambar <small>(boleh kosong)</small></span>
+            <div class="aev__img" id="aevImg"></div>
+            <input type="file" id="aevFile" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+        </div>
+        <p class="aev__err" id="aevErr" role="alert" hidden></p>
+        <div class="aev__acts">
+          <button class="btn btn--primary" type="submit" id="aevSave">Simpan acara</button>
+          <button class="btn btn--ghost" type="button" id="aevCancel">Batal</button>
+        </div>
+      </form>
+      <ul class="aev__list" id="aevList" aria-live="polite"></ul>
+    </section>
+
     <section class="adm__users" aria-labelledby="usersTitle">
       <div class="adm__head">
         <h2 class="adm__h" id="usersTitle">Anggota dan peran</h2>

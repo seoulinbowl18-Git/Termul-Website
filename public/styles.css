@@ -1062,3 +1062,65 @@ a.me__name { display: block; }
 .panel--undian { background: #FFF7EC; }
 .panel--undian .ucount__n b { font-size: 1.75rem; }
 @media (max-width: 820px) { .promo__count { width: calc(100% - 40px); } }
+
+/* ---------- Tab Acara ---------- */
+.mtoggle { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid var(--tinta); border-radius: 999px; background: var(--kertas); color: var(--tinta); font: 700 var(--t-xs)/1 var(--font); }
+.mtoggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.mtoggle[aria-pressed="true"] { background: var(--kuning); box-shadow: 0 3px 0 var(--tinta); }
+.feedbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.feedbar .chip--clear { order: 3; }
+
+.acara { display: flex; flex-direction: column; gap: 18px; }
+.acara__head { padding: 4px 2px 0; }
+.acara__title { margin: 0; font: 400 clamp(2rem, 5vw, 2.6rem)/1 var(--display); color: var(--tinta); letter-spacing: -.01em; outline: none; }
+.acara__lead { margin: 8px 0 0; max-width: 52ch; color: var(--tinta-2); font-size: var(--t-sm); }
+
+.aund { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; background: #FFF7EC; border: 2.5px solid var(--tinta); border-radius: 20px; box-shadow: 5px 6px 0 var(--tinta); }
+.aund__img { width: 100%; height: auto; border: 2.5px solid var(--tinta); border-radius: 14px; transform: rotate(-2deg); background: #FF5A00; }
+.aund__title { margin: 2px 0 6px; font: 400 1.35rem/1.1 var(--display); }
+.aund__body .btn { margin-top: 10px; }
+.aund__body .uwin { margin-top: 8px; }
+
+.afilter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 6px; }
+.afilter::-webkit-scrollbar { display: none; }
+.afilter__b { flex: none; padding: 7px 14px; border: 2px solid var(--tinta); border-radius: 999px; background: var(--kertas); font: 700 var(--t-xs)/1 var(--font); color: var(--tinta); }
+.afilter__b.is-active { background: var(--tinta); color: var(--kertas); }
+
+.acara__group { display: flex; flex-direction: column; gap: 12px; }
+.acara__gh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.acara__gh h2 { margin: 0; font: 800 var(--t-md)/1.2 var(--font); }
+.acara__empty { margin: 0; padding: 22px 18px; border: 2px dashed var(--jahit); border-radius: 16px; color: var(--tinta-2); font-size: var(--t-sm); background: var(--kertas); }
+.evlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+
+.ev { --tone: var(--kuning); overflow: hidden; background: var(--kertas); border: 2.5px solid var(--tinta); border-radius: 18px; box-shadow: 4px 5px 0 var(--tinta); }
+.ev--kegiatan { --tone: var(--mint); }
+.ev--bonus { --tone: var(--pink); }
+.ev--lomba { --tone: var(--lilac); }
+.ev__img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 2.5px solid var(--tinta); background: var(--lantai); }
+.ev__row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px 16px 16px; }
+.ev__date { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 76px; border: 2.5px solid var(--tinta); border-radius: 14px; background: #FF5A00; color: var(--tinta); text-transform: capitalize; }
+.ev__date small { font: 700 .72rem/1 var(--font); }
+.ev__date b { font: 400 1.9rem/1 var(--display); color: #FFF7EC; -webkit-text-stroke: 1.5px var(--tinta); paint-order: stroke fill; }
+.ev__date span { font: 800 .78rem/1 var(--font); }
+.ev__meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.ev__kind, .ev__soon { padding: 3px 10px; border: 2px solid var(--tinta); border-radius: 999px; font: 800 .75rem/1.2 var(--font); }
+.ev__kind { background: var(--tone); }
+.ev__soon { background: var(--kertas); }
+.ev__soon.is-live { background: var(--tinta); color: var(--kuning); }
+.ev__title { margin: 0; font: 800 var(--t-md)/1.25 var(--font); overflow-wrap: anywhere; }
+.ev__info { margin: 4px 0 0; color: var(--tinta-2); font-size: var(--t-sm); }
+.ev__body { margin: 10px 0 0; font-size: var(--t-sm); line-height: 1.55; overflow-wrap: anywhere; }
+.ev__cta { margin-top: 12px; }
+.ev--past { box-shadow: none; border-color: var(--jahit); opacity: .72; }
+.ev--past .ev__date { background: var(--lantai); border-color: var(--jahit); }
+.ev--past .ev__date b { color: var(--tinta-3); -webkit-text-stroke: 0; }
+.ev--past .ev__img { filter: grayscale(.8); }
+
+@media (max-width: 560px) {
+  .aund { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .ev__row { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .ev__date { height: 66px; }
+  .ev__date b { font-size: 1.6rem; }
+  .mtoggle { margin-left: 0; }
+}
+.acara__group + .acara__group { margin-top: 18px; }

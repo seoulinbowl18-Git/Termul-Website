@@ -10,7 +10,7 @@ export async function connect(cfg) {
     users: c("users"), sessions: c("sessions"), otps: c("otps"),
     posts: c("posts"), likes: c("likes"), comments: c("comments"), reports: c("reports"),
     restrictions: c("restrictions"), modActions: c("mod_actions"), notifications: c("notifications"),
-    hides: c("hides"), pushSubs: c("push_subscriptions"), draws: c("draws"),
+    hides: c("hides"), pushSubs: c("push_subscriptions"), draws: c("draws"), events: c("events"),
     media: new GridFSBucket(db, { bucketName: "media" }), mediaFiles: c("media.files"),
   };
   await ensureIndexes(store);
@@ -27,6 +27,7 @@ async function ensureIndexes(s) {
     s.sessions.createIndex({ user_id: 1 }),
     s.otps.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 }),
     s.posts.createIndex({ created_at: -1 }),
+    s.events.createIndex({ starts_at: 1 }),
     s.posts.createIndex({ user_id: 1, created_at: -1 }),
     s.posts.createIndex({ media_id: 1 }, { sparse: true }),
     s.likes.createIndex({ post_id: 1, user_id: 1 }, { unique: true }),

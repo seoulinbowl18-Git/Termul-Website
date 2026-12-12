@@ -149,9 +149,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>
           Beranda
         </button>
-        <button class="nav__item" data-view="media">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>
-          Foto &amp; video
+        <button class="nav__item" data-view="acara">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m12 12.6 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4z"/></svg>
+          Acara
         </button>
         <button class="nav__item" data-view="mine">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
@@ -178,11 +178,34 @@
       <section class="kartu" id="memberCard" aria-label="Kartu anggota" hidden></section>
       <div class="composer" id="composer"></div>
 
+      <section class="acara" id="acara" aria-labelledby="acaraTitle" hidden>
+        <header class="acara__head">
+          <h1 class="acara__title" id="acaraTitle">Acara Termul</h1>
+          <p class="acara__lead">Kopdar, kegiatan bareng, bonus, dan lomba untuk anggota. Diumumkan langsung oleh admin.</p>
+        </header>
+        <article class="aund" id="acaraUndian" aria-label="Undian 1.000 anggota">
+          <img class="aund__img" src="images/promo/target-1000-432.webp" alt="1.000 Anggota! Voucher Rp300 Ribu untuk 2 Member" width="432" height="576" loading="lazy">
+          <div class="aund__body" id="acaraCount"></div>
+        </article>
+        <div class="afilter" role="group" aria-label="Saring jenis acara">
+          <button type="button" class="afilter__b is-active" data-akind="" aria-pressed="true">Semua</button>
+          <button type="button" class="afilter__b" data-akind="acara" aria-pressed="false">Acara</button>
+          <button type="button" class="afilter__b" data-akind="kegiatan" aria-pressed="false">Kegiatan</button>
+          <button type="button" class="afilter__b" data-akind="bonus" aria-pressed="false">Bonus</button>
+          <button type="button" class="afilter__b" data-akind="lomba" aria-pressed="false">Lomba</button>
+        </div>
+        <div id="acaraList" aria-live="polite"></div>
+      </section>
+
       <div class="feedbar">
         <div class="tabs" role="tablist" aria-label="Urutan kiriman">
           <button role="tab" class="tab is-active" aria-selected="true" data-sort="new">Terbaru</button>
           <button role="tab" class="tab" aria-selected="false" data-sort="top">Paling didukung</button>
         </div>
+        <button class="mtoggle" id="mediaToggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-8 8"/></svg>
+          Foto &amp; video
+        </button>
         <button class="chip chip--clear" id="filterChip" hidden></button>
       </div>
 
@@ -218,7 +241,7 @@
 
   <nav class="bottombar" aria-label="Navigasi bawah">
     <button data-view="all" class="is-active"><img class="bottombar__clay" src="images/nav/beranda.png" alt="" width="34" height="34"><span>Beranda</span></button>
-    <button data-view="media"><img class="bottombar__clay" src="images/nav/media.png" alt="" width="34" height="34"><span>Media</span></button>
+    <button data-view="acara"><img class="bottombar__clay" src="images/nav/acara.svg" alt="" width="34" height="34"><span>Acara</span></button>
     <button class="bottombar__post" id="fabPost" aria-label="Buat kiriman" aria-haspopup="dialog" aria-controls="createDialog"><img src="images/nav/tulis.png" alt="" width="58" height="58"></button>
     <button data-view="liked"><img class="bottombar__clay" src="images/nav/dukungan.png" alt="" width="34" height="34"><span>Dukungan</span></button>
     <button data-view="mine"><img class="bottombar__clay" src="images/nav/akun.png" alt="" width="34" height="34"><span>Akun</span></button>

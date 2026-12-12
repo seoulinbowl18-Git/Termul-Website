@@ -1,7 +1,7 @@
 /* Termul — feed komunitas */
 import { isModRole,
   CFG, IS_LIVE, MAX_CHARS, MAX_VIDEO_MB, $, $$, esc, fmtN, timeAgo, richText, normPhone, toast, rupiah,
-  REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg,
+  REPORT_REASONS, REASON_LABEL, createBackend, avatarHTML, fmtDate, restrictionMsg, EVENT_KINDS,
 } from "./core.js";
 import { registerSW, pushSupport, pushStatus, enablePush, disablePush, showLocal } from "./push.js";
 import { bindInstall, canInstall } from "./install.js";
@@ -86,7 +86,7 @@ function renderComposer() {
   const el = $("#composer");
   const draft = $("#postText")?.value || ""; // jangan hapus tulisan yang sedang diketik
   // profil anggota lain: tidak ada form posting
-  el.hidden = state.view === "profile";
+  el.hidden = state.view === "profile" || state.view === "acara";
   if (!state.user) {
     el.className = "composer composer--guest";
     el.innerHTML = `<p>Punya cerita kerja baik di sekitarmu? Bagikan ke sesama Termul.</p>
@@ -182,7 +182,7 @@ function setFile(f) {
 
 function visiblePosts() {
   let list = state.posts.filter((p) => !state.reported.has("post:" + p.id) && !isHiddenAuthor(p.user_id));
-  if (state.view === "media") list = list.filter((p) => p.media_url);
+  if (state.mediaOnly && state.view === "all") list = list.filter((p) => p.media_url);
   if (onProfile()) list = list.filter((p) => String(p.user_id) === String(state.profileId));
   if (state.view === "liked") list = list.filter((p) => p.liked);
   if (state.tag) { const re = new RegExp(`#${state.tag}(?![\\p{L}\\p{N}_])`, "iu"); list = list.filter((p) => re.test(p.body || "")); }
@@ -300,6 +300,11 @@ function rerenderThread(p, focus = false) {
 }
 
 function renderPosts() {
+  const acara = state.view === "acara";
+  $("#acara").hidden = !acara;
+  $(".feedbar").hidden = acara; $("#posts").hidden = acara;
+  if (acara) { $("#feedEnd").hidden = true; return; }
+  $("#mediaToggle").hidden = state.view !== "all";
   const list = visiblePosts();
   const ol = $("#posts");
   const chip = $("#filterChip");
@@ -325,7 +330,7 @@ function renderPosts() {
       mine: ["Belum ada kirimanmu", "Mulai dengan cerita singkat dari lingkunganmu."],
       liked: ["Belum ada yang kamu dukung", "Tekan Dukung pada kiriman yang kamu setujui."],
       media: ["Belum ada foto atau video", "Unggah dokumentasi kegiatan Termul pertamamu."],
-    }[state.view] || (label ? ["Tidak ada yang cocok", "Coba kata lain atau hapus filter."] : ["Termul masih sepi", "Jadilah yang pertama bercerita."]);
+    }[state.mediaOnly && state.view === "all" ? "media" : state.view] || (label ? ["Tidak ada yang cocok", "Coba kata lain atau hapus filter."] : ["Termul masih sepi", "Jadilah yang pertama bercerita."]);
     ol.innerHTML = `<li class="empty"><h3>${msg[0]}</h3><p>${msg[1]}</p>${state.user ? '<button class="btn btn--primary btn--sm" data-focus-composer>Tulis kiriman</button>' : '<button class="btn btn--primary btn--sm" data-auth="open">Masuk untuk posting</button>'}</li>`;
     $("#feedEnd").hidden = true;
     return;
@@ -353,6 +358,84 @@ function setView(v, { push = true } = {}) {
   paintNav();
   renderProfile(); renderComposer();
   renderPosts();
+  if (v === "acara") { loadAcara(); raffleAt = 0; loadRaffle(); window.scrollTo({ top: 0 }); }
+}
+
+/* ---------------- Tab Acara: undian di atas, lalu acara dari admin ---------------- */
+let acaraData = null, acaraKind = "";
+async function loadAcara() {
+  const el = $("#acaraList");
+  if (!acaraData) el.innerHTML = `<p class="acara__empty">Memuat acara…</p>`;
+  try { acaraData = await api.listEvents(); }
+  catch (e) { if (!acaraData) { el.innerHTML = `<p class="acara__empty">${esc(e.message)} <button class="linkbtn" type="button" data-acara-retry>Coba lagi</button></p>`; return; } }
+  renderAcara();
+}
+const DAY = 864e5;
+const isLive = (e, now) => { const s = new Date(e.starts_at); return s <= now && (e.ends_at ? new Date(e.ends_at) >= now : now - s < 6 * 3600e3); };
+function evWhen(e) {
+  const now = Date.now();
+  if (isLive(e, now)) return "Sedang berlangsung";
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const d1 = new Date(e.starts_at); d1.setHours(0, 0, 0, 0);
+  const days = Math.round((d1 - d0) / DAY);
+  return days <= 0 ? "Hari ini" : days === 1 ? "Besok" : `${days} hari lagi`;
+}
+function evTime(e) {
+  const s = new Date(e.starts_at), t = (d) => d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  const day = s.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  if (!e.ends_at) return `${day}, pukul ${t(s)}`;
+  const en = new Date(e.ends_at);
+  return s.toDateString() === en.toDateString() ? `${day}, ${t(s)} sampai ${t(en)}`
+    : `${day}, ${t(s)} sampai ${en.toLocaleDateString("id-ID", { day: "numeric", month: "long" })}, ${t(en)}`;
+}
+function eventHTML(e, past) {
+  const s = new Date(e.starts_at), when = past ? "" : evWhen(e);
+  const body = e.body ? `<p class="ev__body">${esc(e.body).replace(/\n/g, "<br>")}</p>` : "";
+  const btn = e.link_url && !past ? `<a class="btn btn--primary btn--sm ev__cta" href="${esc(e.link_url)}" target="_blank" rel="noopener noreferrer">${esc(e.link_label || "Buka tautan")}</a>` : "";
+  return `<li class="ev ev--${esc(e.kind)}${past ? " ev--past" : ""}">
+    ${e.image_url ? `<img class="ev__img" src="${esc(e.image_url)}" alt="" loading="lazy">` : ""}
+    <div class="ev__row">
+      <time class="ev__date" datetime="${esc(e.starts_at)}"><small>${s.toLocaleDateString("id-ID", { weekday: "short" })}</small><b>${s.getDate()}</b><span>${s.toLocaleDateString("id-ID", { month: "short" })}</span></time>
+      <div class="ev__main">
+        <p class="ev__meta"><span class="ev__kind">${EVENT_KINDS[e.kind] || "Acara"}</span>${when ? `<span class="ev__soon${when === "Sedang berlangsung" ? " is-live" : ""}">${when}</span>` : ""}</p>
+        <h3 class="ev__title">${esc(e.title)}</h3>
+        <p class="ev__info">${esc(evTime(e))}${e.place ? `<br>${esc(e.place)}` : ""}</p>
+        ${body}${btn}
+      </div>
+    </div>
+  </li>`;
+}
+function renderAcara() {
+  const el = $("#acaraList");
+  if (!acaraData) return;
+  const f = (l) => acaraKind ? l.filter((e) => e.kind === acaraKind) : l;
+  const up = f(acaraData.upcoming), past = f(acaraData.past);
+  const add = state.user?.role === "admin" ? `<a class="btn btn--ghost btn--sm" href="admin#acara">Tambah acara</a>` : "";
+  const label = acaraKind ? EVENT_KINDS[acaraKind].toLowerCase() : "acara";
+  el.innerHTML = `
+    <section class="acara__group" aria-labelledby="acaraUp">
+      <div class="acara__gh"><h2 id="acaraUp">Akan datang</h2>${add}</div>
+      ${up.length ? `<ol class="evlist">${up.map((e) => eventHTML(e, false)).join("")}</ol>`
+        : `<p class="acara__empty">Belum ada ${label} yang dijadwalkan. Pengumuman berikutnya muncul di sini begitu admin menambahkannya.</p>`}
+    </section>
+    ${past.length ? `<section class="acara__group acara__group--past" aria-labelledby="acaraPast"><div class="acara__gh"><h2 id="acaraPast">Sudah lewat</h2></div>
+      <ol class="evlist">${past.map((e) => eventHTML(e, true)).join("")}</ol></section>` : ""}`;
+}
+function bindAcara() {
+  $("#acara").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-akind]");
+    if (k) {
+      acaraKind = k.dataset.akind;
+      $$("[data-akind]").forEach((b) => { const on = b === k; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
+      return renderAcara();
+    }
+    if (e.target.closest("[data-acara-retry]")) loadAcara();
+  });
+  $("#mediaToggle").onclick = () => {
+    state.mediaOnly = !state.mediaOnly;
+    $("#mediaToggle").setAttribute("aria-pressed", state.mediaOnly);
+    renderPosts();
+  };
 }
 function paintNav() {
   $$("[data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === state.view));
@@ -385,6 +468,13 @@ function renderRaffle(d) {
   pc.hidden = false;
   pc.innerHTML = `<p class="ucount__n"><b>${num(d.members)}</b> dari ${num(d.target)} anggota</p>${bar}
     <p class="ucount__s">${d.active ? (last ? `Undian putaran ${last.round} sudah dikocok.` : "Target tercapai. Undian segera dikocok.") : `Kurang ${num(left)} anggota lagi sampai undian dikocok.`}</p>${last ? winners : ""}`;
+  const ac = $("#acaraCount");
+  ac.innerHTML = `<h2 class="aund__title">Undian ${num(d.target)} anggota</h2>
+    <p class="ucount__n"><b>${num(d.members)}</b> dari ${num(d.target)} anggota</p>${bar}
+    <p class="ucount__s">${d.active ? (last ? `Pemenang putaran ${last.round}:` : "Target tercapai. Undian segera dikocok.")
+      : `Kurang ${num(left)} anggota lagi. Hadiah ${d.prizes.map((p) => rupiah(p.amount)).join(" dan ")} untuk 2 anggota yang nomor WhatsApp-nya terverifikasi.`}</p>
+    ${last ? winners : ""}
+    ${state.user && !state.user.card && state.user.role !== "admin" ? `<button class="btn btn--ghost btn--sm" type="button" data-view="mine">Hubungkan WhatsApp supaya ikut undian</button>` : !state.user ? `<button class="btn btn--primary btn--sm" type="button" data-auth="open">Gabung sekarang</button>` : ""}`;
   const pn = $("#undianPanel");
   pn.hidden = false;
   pn.innerHTML = `<h2 class="panel__title">Undian ${num(d.target)} anggota</h2>
@@ -1340,6 +1430,7 @@ async function loadPosts() {
   bindNotifs();
   bindPush();
   bindCard();
+  bindAcara();
   bindInstall({ onChange: () => renderProfile() });
   // pintasan dari ikon aplikasi: ./?app=1, ./?tulis=1, ./?kartuku=1 (lihat manifest.webmanifest)
   const sp = new URLSearchParams(location.search);
@@ -1378,6 +1469,7 @@ async function loadPosts() {
         else if (shortcut === "tulis") focusComposer();
         else { await openProfile(user.id); $("#memberCard")?.scrollIntoView({ block: "start" }); }
       }
+      else if (!openedFromUrl && new URLSearchParams(location.search).has("acara")) { openedFromUrl = true; setView("acara", { push: false }); }
       else if (uParam && (!openedFromUrl || onProfile())) { openedFromUrl = true; openProfile(uParam, { push: false }); }
       else if (!openedFromUrl && /[?&](post|notif)=/.test(location.search)) {
         openedFromUrl = true;

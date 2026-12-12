@@ -115,7 +115,10 @@ export default function contentRoutes(r, { s, cfg, notify, allow }) {
     const file = await s.mediaFiles.findOne({ _id: id });
     if (!file) fail(404, "File tidak ditemukan.");
     const owner = req.user && file.metadata?.user_id?.equals(req.user._id);
-    if (file.metadata?.kind === "avatar") {
+    if (file.metadata?.kind === "event") {
+      // gambar acara dari admin: terbuka untuk semua selama acaranya masih ada
+      if (!(await s.events.findOne({ image_id: id }, { projection: { _id: 1 } })) && !owner) fail(404, "File tidak ditemukan.");
+    } else if (file.metadata?.kind === "avatar") {
       // foto profil: terbuka untuk semua, kecuali akun pemiliknya diblokir (pemilik dan moderator tetap bisa melihat)
       if (!owner && !isMod(req.user) && (await bannedIds(s)).some((b) => b.equals(file.metadata.user_id))) fail(404, "File tidak ditemukan.");
     } else {

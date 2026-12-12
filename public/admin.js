@@ -117,6 +117,7 @@ function bind() {
   document.querySelectorAll('a[href="./"]').forEach((a) => { a.href = HOME; });
   bind();
   bindUnd();
+  bindEvents();
   let ready = false;
   st.api.onAuth((user) => {
     const changed = (user?.id || null) !== (st.user?.id || null) || user?.role !== st.user?.role;
@@ -130,7 +131,9 @@ function bind() {
     $("#admShell").hidden = false;
     loadStats();
     loadUnd();
+    loadEvents();
     loadUsers();
+    if (location.hash === "#acara") setTimeout(() => $("#acara").scrollIntoView({ block: "start" }), 300);
   });
 })();
 
@@ -251,6 +254,107 @@ function bindUnd() {
       b.disabled = true;
       try { st.und = await st.api.adminRaffleStatus(Number(b.dataset.round), Number(b.dataset.rank), b.dataset.undStatus); renderUnd(); toast(b.dataset.undStatus === "terkirim" ? "Ditandai terkirim." : "Status dikembalikan ke belum dikirim."); }
       catch (err) { b.disabled = false; toast(esc(err.message || "Status gagal disimpan.")); }
+    }
+  });
+}
+
+
+/* ---------------- Acara (tab Acara di halaman depan) ---------------- */
+const AEV_KINDS = { acara: "Acara", kegiatan: "Kegiatan", bonus: "Bonus", lomba: "Lomba" };
+const aev = { list: [], editing: null, file: null, fileURL: null, removeImage: false, confirmDel: null };
+const pad = (n) => String(n).padStart(2, "0");
+const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const evDate = (iso) => new Date(iso).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+async function loadEvents() {
+  const el = $("#aevList");
+  try {
+    const d = await st.api.listEvents();
+    aev.list = [...d.upcoming.map((e) => ({ ...e, past: false })), ...d.past.map((e) => ({ ...e, past: true }))];
+    renderEvents();
+  } catch (err) { el.innerHTML = `<li class="aev__empty">${esc(err.message)}</li>`; }
+}
+function renderEvents() {
+  const el = $("#aevList");
+  if (!aev.list.length) { el.innerHTML = `<li class="aev__empty">Belum ada acara. Tekan Tambah acara untuk mengumumkan yang pertama.</li>`; return; }
+  el.innerHTML = aev.list.map((e) => `<li class="aev__item${e.past ? " is-past" : ""}">
+      ${e.image_url ? `<img src="${esc(e.image_url)}" alt="" loading="lazy">` : `<span class="aev__noimg" aria-hidden="true"></span>`}
+      <div class="aev__who">
+        <p><span class="aev__kind aev__kind--${esc(e.kind)}">${AEV_KINDS[e.kind]}</span>${e.past ? `<span class="aev__past">Sudah lewat</span>` : ""}</p>
+        <p class="aev__t">${esc(e.title)}</p>
+        <p class="adm__meta">${esc(evDate(e.starts_at))}${e.place ? `, ${esc(e.place)}` : ""}</p>
+      </div>
+      <div class="aev__btns">
+        ${aev.confirmDel === e.id
+          ? `<button class="btn btn--sm aev__del" type="button" data-aev-delok="${esc(e.id)}">Ya, hapus</button><button class="btn btn--ghost btn--sm" type="button" data-aev-delno>Batal</button>`
+          : `<button class="btn btn--ghost btn--sm" type="button" data-aev-edit="${esc(e.id)}">Ubah</button><button class="btn btn--ghost btn--sm" type="button" data-aev-del="${esc(e.id)}">Hapus</button>`}
+      </div>
+    </li>`).join("");
+}
+function paintImg() {
+  const box = $("#aevImg");
+  const url = aev.fileURL || (!aev.removeImage && aev.editing?.image_url) || null;
+  box.innerHTML = url
+    ? `<img src="${esc(url)}" alt="Gambar acara"><span class="aev__imgbtns"><button class="btn btn--ghost btn--sm" type="button" data-aev-pick>Ganti gambar</button><button class="btn btn--ghost btn--sm" type="button" data-aev-rmimg>Hapus gambar</button></span>`
+    : `<button class="btn btn--ghost btn--sm" type="button" data-aev-pick>Pilih gambar</button>`;
+}
+function setFile(f) {
+  if (aev.fileURL) URL.revokeObjectURL(aev.fileURL);
+  aev.file = f; aev.fileURL = f ? URL.createObjectURL(f) : null;
+  paintImg();
+}
+function openForm(e = null) {
+  const f = $("#aevForm");
+  aev.editing = e; aev.removeImage = false; setFile(null);
+  f.reset();
+  $("#aevFormTitle").textContent = e ? "Ubah acara" : "Acara baru";
+  if (e) {
+    f.kind.value = e.kind; f.title.value = e.title; f.body.value = e.body || ""; f.place.value = e.place || "";
+    f.starts_at.value = toLocalInput(e.starts_at); f.ends_at.value = toLocalInput(e.ends_at);
+    f.link_url.value = e.link_url || ""; f.link_label.value = e.link_url ? e.link_label || "" : "";
+  }
+  $("#aevErr").hidden = true;
+  f.hidden = false;
+  paintImg();
+  f.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  f.title.focus({ preventScroll: true });
+}
+function closeForm() { $("#aevForm").hidden = true; aev.editing = null; setFile(null); }
+
+function bindEvents() {
+  $("#aevNew").onclick = () => openForm();
+  $("#aevCancel").onclick = closeForm;
+  $("#aevFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return toast("Pakai gambar JPG, PNG, atau WEBP."); aev.removeImage = false; setFile(f); };
+  $("#aevImg").addEventListener("click", (e) => {
+    if (e.target.closest("[data-aev-pick]")) $("#aevFile").click();
+    if (e.target.closest("[data-aev-rmimg]")) { aev.removeImage = true; setFile(null); }
+  });
+  $("#aevForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, btn = $("#aevSave"), err = $("#aevErr");
+    const ev = {
+      id: aev.editing?.id, kind: f.kind.value, title: f.title.value, body: f.body.value, place: f.place.value,
+      starts_at: f.starts_at.value ? new Date(f.starts_at.value).toISOString() : "", ends_at: f.ends_at.value ? new Date(f.ends_at.value).toISOString() : null,
+      link_url: f.link_url.value.trim(), link_label: f.link_label.value, remove_image: aev.removeImage && !aev.file,
+    };
+    btn.disabled = true; btn.textContent = "Menyimpan…"; err.hidden = true;
+    try {
+      await st.api.adminSaveEvent(ev, aev.file);
+      toast(ev.id ? "Acara diperbarui." : "Acara ditambahkan ke tab Acara.");
+      closeForm();
+      await loadEvents();
+    } catch (x) { err.textContent = x.message || "Acara gagal disimpan."; err.hidden = false; }
+    finally { btn.disabled = false; btn.textContent = "Simpan acara"; }
+  };
+  $("#aevList").addEventListener("click", async (e) => {
+    const ed = e.target.closest("[data-aev-edit]"), del = e.target.closest("[data-aev-del]"), ok = e.target.closest("[data-aev-delok]");
+    if (ed) return openForm(aev.list.find((x) => x.id === ed.dataset.aevEdit));
+    if (del) { aev.confirmDel = del.dataset.aevDel; return renderEvents(); }
+    if (e.target.closest("[data-aev-delno]")) { aev.confirmDel = null; return renderEvents(); }
+    if (ok) {
+      ok.disabled = true;
+      try { await st.api.adminDeleteEvent(ok.dataset.aevDelok); aev.confirmDel = null; if (aev.editing?.id === ok.dataset.aevDelok) closeForm(); toast("Acara dihapus."); await loadEvents(); }
+      catch (x) { toast(x.message || "Acara gagal dihapus."); ok.disabled = false; }
     }
   });
 }

@@ -1,5 +1,6 @@
 import { cardRoutes, ensureCard } from "./cards.js";
 import { raffleRoutes } from "./raffle.js";
+import { eventRoutes } from "./events.js";
 import express from "express";
 import { fileURLToPath } from "node:url";
 import { HttpError, rateLimiter, sha256, safeEqual } from "./util.js";
@@ -116,6 +117,7 @@ export function createApp(s, cfg, { fetchFn = fetch, log = console } = {}) {
   adminRoutes(api, ctx);
   cardRoutes(api, ctx);
   raffleRoutes(api, ctx);
+  eventRoutes(api, ctx);
   api.use((req) => { throw new HttpError(404, "Alamat API tidak dikenal."); });
   api.use((err, req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

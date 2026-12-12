@@ -196,8 +196,25 @@ const SEED_MOD = () => {
   };
 };
 
+export const EVENT_KINDS = { acara: "Acara", kegiatan: "Kegiatan", bonus: "Bonus", lomba: "Lomba" };
+function checkEvent(ev) {
+  if (!EVENT_KINDS[ev.kind]) throw new Error("Pilih jenis: Acara, Kegiatan, Bonus, atau Lomba.");
+  if (!ev.title?.trim()) throw new Error("Judul wajib diisi.");
+  if (!ev.starts_at || Number.isNaN(new Date(ev.starts_at).getTime())) throw new Error("Tanggal mulai wajib diisi.");
+  if (ev.ends_at && new Date(ev.ends_at) < new Date(ev.starts_at)) throw new Error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
+  if (ev.link_url) { let u; try { u = new URL(ev.link_url); } catch { throw new Error("Tautan harus diawali https://"); } if (!/^https?:$/.test(u.protocol)) throw new Error("Tautan harus diawali https://"); }
+}
+function splitEvents(list) {
+  const now = Date.now();
+  const past = (e) => e.ends_at ? new Date(e.ends_at) < now : new Date(e.starts_at) < now - 6 * 3600e3;
+  return {
+    upcoming: list.filter((e) => !past(e)).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)),
+    past: list.filter(past).sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at)).slice(0, 12),
+  };
+}
+
 function DemoBackend() {
-  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push", roles: "termul.roles", draws: "termul.draws" };
+  const K = { posts: "termul.posts", likes: "termul.likes", user: "termul.user", comments: "termul.comments", reports: "termul.reports", actions: "termul.modactions", seed: "termul.seed", restrict: "termul.restrict", notifs: "termul.notifs", hides: "termul.hides", push: "termul.push", roles: "termul.roles", draws: "termul.draws", events: "termul.events" };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
   if (!localStorage.getItem(K.posts)) write(K.posts, SEED());
@@ -443,6 +460,26 @@ function DemoBackend() {
       write(K.roles, { ...read(K.roles, {}), [user.id]: role });
       write(K.actions, [{ id: uid(), type: "account", target_id: user.id, author_id: user.id, author_name: user.name, decision: "peran", note: `${user.role} → ${role}`, report_count: 0, snapshot: null, moderator_name: me().name || "Admin", created_at: new Date().toISOString() }, ...read(K.actions, [])]);
     },
+    /* ---------- acara (demo: gambar disimpan sebagai data URL) ---------- */
+    async listEvents() { return splitEvents(read(K.events, [])); },
+    async adminSaveEvent(ev, file) {
+      requireAdmin();
+      checkEvent(ev);
+      const list = read(K.events, []);
+      const prev = ev.id ? list.find((e) => e.id === ev.id) : null;
+      if (ev.id && !prev) throw new Error("Acara tidak ditemukan.");
+      let image_url = prev?.image_url || null;
+      if (ev.remove_image) image_url = null;
+      if (file) image_url = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); compressImage(file).then((b) => fr.readAsDataURL(b)); });
+      const link_url = ev.link_url ? new URL(ev.link_url).href : null;
+      const e = { ...prev, kind: ev.kind, title: ev.title.trim(), body: (ev.body || "").trim(), place: (ev.place || "").trim(),
+        starts_at: new Date(ev.starts_at).toISOString(), ends_at: ev.ends_at ? new Date(ev.ends_at).toISOString() : null,
+        link_url, link_label: link_url ? ((ev.link_label || "").trim() || "Buka tautan") : "", image_url,
+        id: prev?.id || uid(), created_at: prev?.created_at || new Date().toISOString(), updated_at: prev ? new Date().toISOString() : null };
+      if (!write(K.events, prev ? list.map((x) => x.id === e.id ? e : x) : [...list, e])) throw new Error("Penyimpanan browser penuh. Pakai gambar yang lebih kecil.");
+      return e;
+    },
+    async adminDeleteEvent(id) { requireAdmin(); write(K.events, read(K.events, []).filter((e) => e.id !== id)); },
     /* ---------- undian (demo: target bisa diturunkan lewat localStorage "termul.demoRaffleTarget" untuk mencoba) ---------- */
     async raffle() { return raffleDemo(false); },
     async adminRaffle() { requireAdmin(); return raffleDemo(true); },
@@ -711,6 +748,20 @@ function ApiBackend() {
     async adminUsers(q = "", role = "") { return call("GET", `/admin/users?q=${encodeURIComponent(q)}&role=${encodeURIComponent(role)}`); },
     async adminSetRole(user, role) { await call("POST", "/admin/role", { user: user.id, role }); },
     async raffle() { return call("GET", "/undian"); },
+    async listEvents() { return call("GET", "/acara"); },
+    async adminSaveEvent(ev, file) {
+      checkEvent(ev);
+      const body = { kind: ev.kind, title: ev.title, body: ev.body || "", place: ev.place || "",
+        starts_at: new Date(ev.starts_at).toISOString(), ends_at: ev.ends_at ? new Date(ev.ends_at).toISOString() : null,
+        link_url: ev.link_url || "", link_label: ev.link_label || "" };
+      if (ev.remove_image) body.image_id = null;
+      if (file) {
+        try { body.image_id = (await call("POST", "/media", await compressImage(file))).id; }
+        catch (e) { throw new Error("Gagal mengunggah gambar: " + e.message); }
+      }
+      return ev.id ? call("PATCH", `/admin/acara/${ev.id}`, body) : call("POST", "/admin/acara", body);
+    },
+    async adminDeleteEvent(id) { await call("DELETE", `/admin/acara/${id}`); },
     async adminRaffle() { return call("GET", "/admin/undian"); },
     async adminDraw() { return call("POST", "/admin/undian", { confirm: "KOCOK" }); },
     async adminRaffleStatus(round, rank, status, note) { return call("PATCH", `/admin/undian/${round}/${rank}`, { status, ...(note !== undefined ? { note } : {}) }); },

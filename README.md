@@ -282,3 +282,13 @@ Saat jumlah anggota terdaftar mencapai target, admin bisa mengocok undian dari *
 - **Riwayat:** setiap kocokan tersimpan permanen (koleksi `draws`): waktu, jumlah peserta, sidik jari daftar peserta (SHA-256), pemenang, hadiah, dan status pengiriman. Halaman depan menampilkan pemenang dengan nomor tersamar (0812****8910); nomor lengkap hanya di panel admin.
 - **Pengaturan:** `RAFFLE_TARGET` (bawaan 1000) dan `RAFFLE_PRIZES` (bawaan `200000,100000`).
 - **API:** `GET /api/undian` (publik), `GET/POST /api/admin/undian`, `PATCH /api/admin/undian/:putaran/:peringkat` dengan `{ "status": "terkirim" }`.
+
+## Tab Acara
+
+Tab **Acara** (bilah bawah dan menu kiri, atau tautan `/?acara`) bisa dibuka siapa saja, termasuk tamu.
+Isinya: undian 1.000 anggota di atas, lalu acara dari admin dengan jenis Acara, Kegiatan, Bonus, atau Lomba.
+
+- Admin mengelola acara di panel admin, bagian **Acara** (`/admin#acara`): tambah, ubah, hapus, dengan gambar dan tombol tautan opsional.
+- "Akan datang" urut dari yang terdekat. Acara pindah sendiri ke "Sudah lewat" setelah jam selesai, atau 6 jam setelah mulai kalau jam selesai kosong.
+- API: `GET /api/acara` (publik), `POST/PATCH/DELETE /api/admin/acara[/:id]` (admin saja). Tautan hanya boleh `http`/`https`.
+- Saringan "Foto & video" yang dulu jadi tab Media sekarang berupa tombol di samping Terbaru / Paling didukung di Beranda.

@@ -683,3 +683,51 @@ test("undian ala arisan: terkunci sebelum 1.000 anggota, 2 pemenang berbeda, nom
   assert.equal((await pub.call("GET", "/api/undian")).body.draws[0].winners[0].status, "terkirim", "status kiriman ikut tampil di riwayat publik");
   assert.equal((await admin.call("PATCH", `/api/admin/undian/999/1`, { status: "terkirim" })).status, 404);
 });
+
+test("acara: hanya admin yang mengisi, tamu bisa melihat, akan datang dan sudah lewat terpisah, gambar publik", async () => {
+  const admin = await loginFrom("10.9.1.1", "0812 7000 0200", "Admin Acara");
+  await s.users.updateOne({ phone: "6281270000200" }, { $set: { role: "admin" } });
+  const member = await loginFrom("10.9.1.2", "0812 7000 0201", "Anggota Acara");
+  const pub = client();
+  const day = 864e5, soon = new Date(Date.now() + 3 * day).toISOString(), later = new Date(Date.now() + 9 * day).toISOString();
+  const good = { kind: "lomba", title: "Lomba foto kampung", body: "Kirim foto terbaik.", place: "Online", starts_at: soon, link_url: "https://wa.me/6281200000000", link_label: "Daftar via WhatsApp" };
+
+  assert.equal((await pub.call("POST", "/api/admin/acara", good)).status, 401);
+  assert.equal((await member.call("POST", "/api/admin/acara", good)).status, 403, "anggota tidak bisa menambah acara");
+  assert.equal((await admin.call("POST", "/api/admin/acara", { ...good, kind: "pesta" })).status, 400);
+  assert.equal((await admin.call("POST", "/api/admin/acara", { ...good, title: "" })).status, 400);
+  assert.equal((await admin.call("POST", "/api/admin/acara", { ...good, link_url: "javascript:alert(1)" })).status, 400, "tautan berbahaya ditolak");
+  assert.equal((await admin.call("POST", "/api/admin/acara", { ...good, ends_at: new Date(Date.now() + day).toISOString() })).status, 400, "selesai sebelum mulai");
+
+  // gambar milik anggota lain tidak bisa dipakai
+  const foreign = await member.call("POST", "/api/media", JPEG, { "content-type": "image/jpeg" });
+  assert.equal((await admin.call("POST", "/api/admin/acara", { ...good, image_id: foreign.body.id })).status, 400);
+  const img = await admin.call("POST", "/api/media", JPEG, { "content-type": "image/jpeg" });
+  const made = await admin.call("POST", "/api/admin/acara", { ...good, image_id: img.body.id });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.link_url, "https://wa.me/6281200000000");
+  assert.ok(made.body.image_url);
+  assert.equal((await pub.call("GET", made.body.image_url)).status, 200, "gambar acara terbuka untuk tamu");
+
+  const b = await admin.call("POST", "/api/admin/acara", { kind: "acara", title: "Kopdar akbar", starts_at: later, place: "Solo" });
+  const old = await admin.call("POST", "/api/admin/acara", { kind: "bonus", title: "Bonus pulsa lalu", starts_at: new Date(Date.now() - 5 * day).toISOString() });
+  const list = (await pub.call("GET", "/api/acara")).body;
+  const ids = (a) => a.map((e) => e.id);
+  assert.ok(ids(list.upcoming).indexOf(made.body.id) < ids(list.upcoming).indexOf(b.body.id), "akan datang urut dari yang terdekat");
+  assert.ok(ids(list.past).includes(old.body.id) && !ids(list.upcoming).includes(old.body.id), "acara lama pindah ke sudah lewat");
+
+  // ubah: ganti gambar -> gambar lama dihapus
+  const img2 = await admin.call("POST", "/api/media", JPEG, { "content-type": "image/jpeg" });
+  const ed = await admin.call("PATCH", `/api/admin/acara/${made.body.id}`, { ...good, title: "Lomba foto desa", image_id: img2.body.id });
+  assert.equal(ed.status, 200);
+  assert.equal(ed.body.title, "Lomba foto desa");
+  assert.equal((await pub.call("GET", made.body.image_url)).status, 404, "gambar lama terhapus");
+  assert.equal((await member.call("PATCH", `/api/admin/acara/${made.body.id}`, good)).status, 403);
+
+  // hapus
+  assert.equal((await member.call("DELETE", `/api/admin/acara/${b.body.id}`)).status, 403);
+  assert.equal((await admin.call("DELETE", `/api/admin/acara/${made.body.id}`)).status, 204);
+  assert.equal((await pub.call("GET", ed.body.image_url)).status, 404, "gambar ikut terhapus");
+  assert.equal((await admin.call("DELETE", `/api/admin/acara/${made.body.id}`)).status, 404);
+  assert.ok(!ids((await pub.call("GET", "/api/acara")).body.upcoming).includes(made.body.id));
+});
