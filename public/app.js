@@ -42,7 +42,7 @@ function renderTopbar() {
   const el = $("#topbarActions");
   if (state.user) {
     el.innerHTML = `${api.mode === "demo" ? '<span class="demo-flag" title="Data tersimpan di browser ini saja">Mode demo</span>' : ""}
-      ${state.user.role === "admin" ? `<a class="btn btn--ghost btn--sm" href="admin.html">Admin</a>` : ""}${isModRole(state.user) ? `<a class="btn btn--ghost btn--sm modlink" href="moderasi.html">Moderasi<span class="modlink__n" id="modBadge" hidden></span></a>` : ""}
+      ${state.user.role === "admin" ? `<a class="btn btn--ghost btn--sm adminlink" href="admin.html">Admin</a>` : ""}${isModRole(state.user) ? `<a class="btn btn--ghost btn--sm modlink" href="moderasi.html" aria-label="Moderasi"><svg class="modlink__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span class="modlink__t">Moderasi</span><span class="modlink__n" id="modBadge" hidden></span></a>` : ""}
       <button class="bell" id="bell" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="notifPanel" aria-label="Notifikasi">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>
         <span class="bell__n" id="bellN" hidden></span>

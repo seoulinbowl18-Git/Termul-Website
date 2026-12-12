@@ -450,7 +450,7 @@ svg { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-wi
   .toast { bottom: 96px; }
 }
 @media (max-width: 560px) {
-  .brand__word { display: none; }
+  .brand__word { height: 22px; }
   .topbar__actions .btn { padding: 0 12px; }
   .post { padding: 16px 12px 8px; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; }
   .post .ava { width: 36px; height: 36px; font-size: .9rem; }
@@ -970,4 +970,30 @@ a.me__name { display: block; }
   .bottombar__post img { width: 60px; height: 60px; display: block; filter: drop-shadow(0 4px 0 rgb(20 18 23 / .18)); transition: transform .2s cubic-bezier(.2, 1.4, .4, 1); }
   .bottombar__post:active img { transform: scale(.92); }
   .bottombar .bottombar__post:focus-visible { border-radius: 18px !important; outline: 3px solid var(--tinta); outline-offset: 1px; }
+}
+
+/* ---------------- Wordmark "termul" di samping ikon ---------------- */
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand__word { display: block; height: 26px; width: auto; font-size: 0; }
+.modlink__ico { display: none; }
+@media (max-width: 560px) {
+  .brand { gap: 6px; }
+  .brand__stamp { width: 30px; height: 30px; }
+  .topbar__inner { gap: 10px; }
+  .search input { padding-left: 36px; font-size: .9375rem; }
+  /* bilah atas HP: panel admin ada di Profilku, moderasi cukup ikon perisai */
+  .topbar__actions .adminlink { display: none; }
+  .topbar__actions .modlink { width: 40px; padding: 0; justify-content: center; position: relative; }
+  .modlink__t { display: none; }
+  .modlink__ico { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .topbar__actions .modlink .modlink__n { position: absolute; top: -6px; right: -6px; }
+}
+@media (max-width: 400px) {
+  .brand__word { height: 19px; }
+  .topbar__inner { gap: 8px; }
+  .search input { padding-left: 32px; }
+}
+@media (max-width: 360px) { .brand__word { height: 17px; } }
+@media (max-width: 560px) {
+  .topbar__actions .modlink .modlink__ico { stroke: currentColor; fill: none; }
 }
