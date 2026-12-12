@@ -68,10 +68,11 @@ function renderMe() {
     return;
   }
   const u = state.user;
-  const via = u.provider === "google" ? "Masuk via Google" : "Masuk via WhatsApp";
+  const via = u.provider === "google" ? (u.phone ? "Masuk via Google, WhatsApp terhubung" : "Masuk via Google") : "Masuk via WhatsApp";
   el.innerHTML = `<div class="me__row">${avatarHTML(u)}<div><a class="me__name" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}">${esc(u.name || "Anggota baru")}</a>
     <div class="me__meta">${esc(u.city ? u.city + ", " : "")}${via}</div></div></div>
-    ${u.card ? `<a class="me__kartu" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}"><span>Kartu anggota</span><b>${esc(u.card.code)}</b></a>` : ""}
+    ${u.card ? `<a class="me__kartu" href="?u=${esc(u.id)}" data-profile="${esc(u.id)}"><span>Kartu anggota</span><b>${esc(u.card.code)}</b></a>`
+      : !u.phone ? '<button class="me__kartu me__kartu--get" data-link-phone>Dapatkan kartu anggota</button>' : ""}
     <button class="btn btn--ghost btn--sm btn--block me__out" data-open-hidden>Akun disembunyikan</button>
     ${isModRole(u) ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="moderasi.html">Buka panel moderator</a>` : ""}${u.role === "admin" ? `<a class="btn btn--ghost btn--sm btn--block me__out" href="admin.html">Buka panel admin</a>` : ""}
     <button class="btn btn--ghost btn--sm btn--block me__out" id="btnOut">Keluar</button>`;
@@ -388,9 +389,9 @@ function renderAuth(step, ctx = {}) {
   }
   if (step === "phone") {
     body.innerHTML = `<div class="auth__flag" aria-hidden="true"></div>
-      <button class="auth__back" id="back">‹ Pilih cara lain</button>
-      <h2 class="sheet__title" id="authTitle">Nomor WhatsApp</h2>
-      <p>Kami kirim 6 digit kode ke WhatsApp-mu. Nomor tidak ditampilkan ke anggota lain.</p>
+      ${ctx.link ? "" : '<button class="auth__back" id="back">‹ Pilih cara lain</button>'}
+      <h2 class="sheet__title" id="authTitle">${ctx.link ? "Hubungkan WhatsApp" : "Nomor WhatsApp"}</h2>
+      <p>${ctx.link ? "Kami kirim 6 digit kode ke WhatsApp-mu. Setelah kodenya cocok, kartu anggota Ternak Mulyono langsung jadi. Nomor tidak ditampilkan ke anggota lain." : "Kami kirim 6 digit kode ke WhatsApp-mu. Nomor tidak ditampilkan ke anggota lain."}</p>
       <form id="phoneForm" novalidate>
         <label class="field"><span class="field__label">Nomor HP</span>
           <span class="field__input"><span class="field__prefix">+62</span>
@@ -399,7 +400,7 @@ function renderAuth(step, ctx = {}) {
         <button class="btn btn--wa btn--block" id="sendBtn">Kirim kode</button>
         <p class="auth__err" id="authErr"></p>
       </form>`;
-    $("#back").onclick = () => renderAuth("choose");
+    if ($("#back")) $("#back").onclick = () => renderAuth("choose");
     $("#phone").focus();
     $("#phoneForm").onsubmit = async (e) => {
       e.preventDefault();
@@ -407,8 +408,8 @@ function renderAuth(step, ctx = {}) {
       if (!/^8\d{7,11}$/.test(phone)) { $("#authErr").textContent = "Nomor belum valid. Contoh: 0812 3456 7890."; return; }
       const b = $("#sendBtn"); b.disabled = true; b.textContent = "Mengirim kode…";
       try {
-        const r = await api.sendOtp(phone);
-        renderAuth("otp", { phone, demoCode: r.demoCode });
+        const r = ctx.link ? await api.linkPhoneSend(phone) : await api.sendOtp(phone);
+        renderAuth("otp", { link: ctx.link, phone, demoCode: r.demoCode });
       } catch (err) { $("#authErr").textContent = err.message; b.disabled = false; b.textContent = "Kirim kode"; }
     };
   }
@@ -445,14 +446,22 @@ function renderAuth(step, ctx = {}) {
     const tick = () => { rs.textContent = left > 0 ? `Kirim ulang dalam ${left} dtk` : "Kirim ulang kode"; rs.disabled = left > 0; left--; };
     tick(); resendTimer = setInterval(tick, 1000);
     rs.onclick = async () => {
-      try { const r = await api.sendOtp(ctx.phone); if (!r.demoCode) toast("Kode baru dikirim."); renderAuth("otp", { ...ctx, demoCode: r.demoCode }); }
+      try { const r = ctx.link ? await api.linkPhoneSend(ctx.phone) : await api.sendOtp(ctx.phone); if (!r.demoCode) toast("Kode baru dikirim."); renderAuth("otp", { ...ctx, demoCode: r.demoCode }); }
       catch (err) { $("#authErr").textContent = err.message; }
     };
     $("#otpForm").onsubmit = async (e) => {
       e.preventDefault();
       if (code().length !== 6) { $("#authErr").textContent = "Isi keenam digit kode."; return; }
       const b = $("#verifyBtn"); b.disabled = true; b.textContent = "Memeriksa…";
-      try { await api.verifyOtp(ctx.phone, code()); }
+      try {
+        if (!ctx.link) await api.verifyOtp(ctx.phone, code());
+        else {
+          await api.linkPhoneVerify(ctx.phone, code());
+          authDlg().close();
+          toast(state.user?.card ? `WhatsApp terhubung. Kartu anggotamu sudah jadi: ${state.user.card.code.replace("-", "\u2011")}.` : "WhatsApp terhubung.");
+          $("#memberCard")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        }
+      }
       catch (err) { $("#authErr").textContent = err.message; b.disabled = false; b.textContent = "Verifikasi"; boxes.forEach((x) => (x.value = "")); boxes[0].focus(); }
     };
   }
@@ -719,6 +728,7 @@ function bindCard() {
       api.rotateCard().then(() => toast("Kode QR sudah diganti. Simpan ulang gambar kartumu kalau perlu.")).catch((err) => toast(err.message)).finally(() => { rt.disabled = false; });
     }
     if (e.target.closest("[data-cek-retry]") && cekToken) openCek(cekToken);
+    if (e.target.closest("[data-link-phone]") && state.user && !state.user.phone) openAuth("phone", { link: true });
     if (e.target.closest("#cekDialog [data-profile]")) $("#cekDialog").close();
   });
 }

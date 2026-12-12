@@ -57,6 +57,46 @@ export default function authRoutes(r, { s, cfg, otp, allow, fetchFn }) {
     res.json({ user: meOut(u) });
   });
 
+  /* ---------- Hubungkan nomor WhatsApp ke akun yang sudah ada (mis. akun Google) ---------- */
+  // Setelah nomornya terbukti lewat kode, akun ini mendapat kartu anggota, dan bisa juga masuk lewat WhatsApp.
+  async function phoneFree(phone, me) {
+    const other = await s.users.findOne({ phone, _id: { $ne: me._id } }, { projection: { _id: 1 } });
+    if (other) fail(409, "Nomor ini sudah dipakai akun Termul lain. Keluar, lalu masuk lewat WhatsApp dengan nomor itu, atau pakai nomor lain.");
+  }
+  function linkGuard(req) {
+    if (!req.user) fail(401, "Masuk dulu.");
+    if (req.user.phone) fail(400, "Akunmu sudah terhubung dengan nomor WhatsApp.");
+  }
+  r.post("/me/phone/send", async (req, res) => {
+    linkGuard(req);
+    const phone = normPhone(req.body?.phone);
+    if (!phone) fail(400, "Nomor WhatsApp tidak valid. Contoh: 0812 3456 7890.");
+    if (!allow(`link-user:${req.user._id}`, 10, 3600e3)) fail(429, "Terlalu sering meminta kode. Coba lagi dalam satu jam.");
+    if (!allow(`otp-ip:${req.clientIp}`, 20, 3600e3)) fail(429, "Terlalu banyak permintaan kode dari jaringan ini. Coba lagi nanti.");
+    await phoneFree(phone, req.user);
+    res.json(await otp.send(phone));
+  });
+  r.post("/me/phone/verify", async (req, res) => {
+    linkGuard(req);
+    const phone = normPhone(req.body?.phone);
+    if (!phone) fail(400, "Nomor WhatsApp tidak valid.");
+    if (!allow(`otpv-ip:${req.clientIp}`, 60, 3600e3)) fail(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+    await otp.verify(phone, String(req.body?.code || ""));
+    await phoneFree(phone, req.user);
+    const set = { phone, phone_linked_at: new Date(), ...(cfg.owners.includes(phone) ? { role: "admin", owner: true } : {}) };
+    let u;
+    try {
+      u = await s.users.findOneAndUpdate({ _id: req.user._id, phone: { $exists: false } }, { $set: set }, { returnDocument: "after" });
+    } catch (e) {
+      if (e?.code === 11000) fail(409, "Nomor ini baru saja dipakai akun lain.");
+      throw e;
+    }
+    if (!u) fail(400, "Akunmu sudah terhubung dengan nomor WhatsApp.");
+    u = await ensureCard(s, u);
+    u.restriction = req.user.restriction;
+    res.json({ user: meOut(u) });
+  });
+
   /** Akun Google dikenali dari "sub" Google: sama untuk login OAuth langsung maupun lewat Firebase. */
   async function upsertGoogleUser(sub, claims) {
     const u = await s.users.findOneAndUpdate(

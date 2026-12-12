@@ -175,7 +175,7 @@ Angka di profil hanya menghitung konten yang tampil di feed, jadi kiriman yang d
 ## Kartu anggota Ternak Mulyono
 
 - Setiap akun yang masuk lewat **WhatsApp** otomatis mendapat nomor anggota berurutan (`TM-000001`, `TM-000002`, ...) dan kartu ber-QR di **Profilku**. Akun WhatsApp lama diberi nomor saat server menyala, urut sesuai tanggal daftar.
-- Akun yang masuk lewat Google tidak mendapat kartu, karena nomor WA-nya belum dipastikan dengan kode OTP.
+- Akun yang masuk lewat Google mendapat kartu setelah **menghubungkan nomor WhatsApp** di Profilku (atau tombol "Dapatkan kartu anggota" di panel kiri): isi nomor, masukkan 6 digit kode dari WhatsApp, kartu langsung jadi. Setelah itu akun yang sama bisa masuk lewat Google maupun WhatsApp. Nomor yang sudah dipakai akun lain ditolak. API: `POST /api/me/phone/send {phone}`, `POST /api/me/phone/verify {phone, code}`.
 - QR berisi `https://ternakmulyono.my.id/?kartu=KODE`. KODE adalah 12 huruf acak, bukan nomor anggota, jadi kartu tidak bisa dipalsukan dengan menebak nomor urut. Siapa pun yang memindai bisa melihat nama, foto, posko, nomor, dan tanggal bergabung. Nomor WA tidak pernah ditampilkan.
 - Akun yang diblokir: kartunya tampil "Tidak berlaku" tanpa nama dan foto.
 - Kartu juga memuat **barcode garis Code 128** berisi nomor anggota (mis. `TM-000001`), untuk scanner kasir di meja pendaftaran. Scanner mengetik nomor itu; tempel di kolom cari panel admin untuk menemukan anggotanya.

@@ -35,13 +35,15 @@ export function safeEqual(a, b) {
 export function rateLimiter() {
   const hits = new Map();
   setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.every((t) => now - t > 3600e3)) hits.delete(k); }, 600e3).unref();
-  return function allow(key, max, windowMs) {
+  function allow(key, max, windowMs) {
     const now = Date.now();
     const list = (hits.get(key) || []).filter((t) => now - t < windowMs);
     if (list.length >= max) { hits.set(key, list); return false; }
     list.push(now); hits.set(key, list);
     return true;
-  };
+  }
+  allow.reset = () => hits.clear(); // dipakai tes
+  return allow;
 }
 
 export const REASONS = ["hoaks", "sara", "serangan", "data_pribadi", "spam", "tidak_pantas"];

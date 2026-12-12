@@ -108,8 +108,12 @@ export function memberCardHTML(u) {
 /** Akun Google tidak punya nomor WA terverifikasi, jadi belum dapat kartu. */
 export function noCardHTML() {
   return `<div class="kartu__none">
-      <p class="kartu__none-t">Kartu anggota untuk akun WhatsApp</p>
-      <p>Nomor anggota dan QR diberikan ke akun yang masuk lewat WhatsApp, karena nomornya sudah dipastikan dengan kode. Akunmu sekarang masuk lewat Google. Keluar, lalu masuk lewat WhatsApp untuk mendapatkan kartu. Akun WhatsApp dihitung sebagai akun baru.</p>
+      <div class="kartu__band" aria-hidden="true"></div>
+      <div class="kartu__none-body">
+        <p class="kartu__none-t">Dapatkan kartu anggota ${BRAND}</p>
+        <p>Hubungkan nomor WhatsApp-mu. Kami kirim 6 digit kode ke WhatsApp. Setelah kodenya cocok, nomor anggota, QR, dan barcode langsung jadi. Nomormu tidak ditampilkan ke anggota lain.</p>
+        <button class="btn btn--wa btn--sm" data-link-phone>Hubungkan nomor WhatsApp</button>
+      </div>
     </div>`;
 }
 

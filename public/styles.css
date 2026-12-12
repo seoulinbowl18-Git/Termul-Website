@@ -844,9 +844,12 @@ a.me__name { display: block; }
 .kartu__qr:focus-visible { outline: 3px solid var(--biru); outline-offset: 3px; }
 .kartu__note { margin: 14px 2px 0; max-width: 62ch; font-size: var(--t-sm); color: var(--tinta-2); }
 .kartu__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.kartu__none { padding: 16px 18px; border: 2px dashed var(--jahit); border-radius: 12px; background: var(--kertas); }
-.kartu__none p { margin: 0; font-size: var(--t-sm); color: var(--tinta-2); max-width: 62ch; }
-.kartu__none .kartu__none-t { margin-bottom: 6px; font-weight: 800; font-size: var(--t-base); color: var(--tinta); }
+.kartu__none { overflow: hidden; border: 2px dashed var(--tinta); border-radius: 18px; background: var(--kertas); }
+.kartu__none .kartu__band { opacity: .45; border-bottom-style: dashed; }
+.kartu__none-body { padding: 16px 20px 20px; }
+.kartu__none p { margin: 0 0 14px; font-size: var(--t-sm); color: var(--tinta-2); max-width: 62ch; }
+.kartu__none .kartu__none-t { margin-bottom: 6px; font-family: var(--display); font-size: var(--t-lg); line-height: 1.05; color: var(--tinta); }
+.me__kartu--get { width: 100%; justify-content: center; font: inherit; font-size: var(--t-xs); font-weight: 800; cursor: pointer; }
 
 /* QR besar untuk dipindai di acara */
 .sheet--qrz { width: min(400px, calc(100vw - 24px)); }
@@ -892,3 +895,4 @@ a.me__name { display: block; }
   .kartu__main { grid-template-areas: "who who" "meta qr" "bar bar"; }
   .kartu__bar { width: 100%; height: 44px; }
 }
+#memberCard { scroll-margin-top: 96px; }

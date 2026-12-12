@@ -284,6 +284,19 @@ function DemoBackend() {
     async setAvatar(file) { const url = await blobToDataURL(await avatarBlob(file, 160)); write(K.user, { ...read(K.user, {}), avatar_url: url }); emit(); },
     async removeAvatar() { write(K.user, { ...read(K.user, {}), avatar_url: null }); emit(); },
     async modResetAvatar() { throw new Error("Di mode demo, anggota lain tidak punya foto unggahan."); },
+    async linkPhoneSend(phone) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (read(K.user, {}).phone) throw new Error("Akunmu sudah terhubung dengan nomor WhatsApp.");
+      pendingOtp = { phone, code: String(Math.floor(100000 + Math.random() * 900000)) };
+      return { demoCode: pendingOtp.code };
+    },
+    async linkPhoneVerify(phone, code) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (!pendingOtp || pendingOtp.phone !== phone || pendingOtp.code !== code) throw new Error("Kode tidak cocok. Periksa lagi pesan WhatsApp-mu.");
+      pendingOtp = null;
+      write(K.user, { ...read(K.user, {}), phone: "+62" + phone, card: { no: 2, code: "TM-000002", token: demoCardToken(), since: new Date().toISOString() } });
+      emit();
+    },
     async rotateCard() { const u = read(K.user, {}); if (!u.card) throw new Error("Kartu anggota hanya untuk akun yang masuk lewat WhatsApp."); write(K.user, { ...u, card: { ...u.card, token: demoCardToken() } }); emit(); },
     async verifyCard(token) {
       await new Promise((r) => setTimeout(r, 300));
@@ -617,6 +630,8 @@ function ApiBackend() {
       current = withRestriction(r.user); emit();
     },
     async modResetAvatar(userId) { await call("POST", "/mod/avatar-reset", { user: userId }); },
+    async linkPhoneSend(phone) { const r = await call("POST", "/me/phone/send", { phone }); return { demoCode: r?.dev_code || null }; },
+    async linkPhoneVerify(phone, code) { const r = await call("POST", "/me/phone/verify", { phone, code }); current = withRestriction(r.user); emit(); },
     async rotateCard() { const r = await call("POST", "/me/card/rotate"); current = withRestriction({ ...current, card: r.card }); emit(); },
     verifyCard(token) { return call("GET", "/cards/" + encodeURIComponent(token)); },
     async signOut() { await call("POST", "/auth/logout").catch(() => {}); current = null; emit(); },

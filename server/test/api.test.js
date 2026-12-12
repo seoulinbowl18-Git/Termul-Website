@@ -31,7 +31,7 @@ function fbToken(over = {}, { kid = "k1", key = fbKey.privateKey } = {}) {
   return `${h}.${b}.${b64u(crypto.sign("RSA-SHA256", Buffer.from(`${h}.${b}`), key))}`;
 }
 
-let s, server, base;
+let s, server, base, app;
 const outbound = []; // permintaan keluar (push, Google) yang ditangkap
 let pushStatus = 201;
 const fakeFetch = async (url, init = {}) => {
@@ -57,7 +57,8 @@ before(async () => {
   });
   s = await connect(cfg);
   const quiet = { info() {}, error() {}, warn() {} };
-  server = createApp(s, cfg, { fetchFn: fakeFetch, log: quiet }).listen(0);
+  app = createApp(s, cfg, { fetchFn: fakeFetch, log: quiet });
+  server = app.listen(0);
   await new Promise((r) => server.once("listening", r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -564,4 +565,41 @@ test("kartu anggota: nomor urut untuk akun WhatsApp, QR bisa dicek siapa saja, k
   const found = (await Q.call("GET", "/api/admin/users?q=" + encodeURIComponent(pc.code))).body;
   assert.deepEqual(found.map((u) => u.member_code), [pc.code]);
   await s.users.updateOne({ phone: "6281272000002" }, { $set: { role: "anggota" } });
+});
+
+test("hubungkan WhatsApp ke akun Google: OTP, kartu jadi, nomor milik akun lain ditolak, bisa masuk lewat WA", async () => {
+  app.locals.ctx.allow.reset(); // batas 20 kode per jaringan per jam sudah terpakai tes lain dari 127.0.0.1
+  const G = client();
+  const tok = fbToken({ sub: "fb-link", name: "Gina Google", firebase: { sign_in_provider: "google.com", identities: { "google.com": ["google-link"] } } });
+  assert.equal((await G.call("POST", "/api/auth/firebase", { id_token: tok })).status, 200);
+  const gid = (await G.call("GET", "/api/auth/me")).body.user.id;
+  assert.equal((await client().call("POST", "/api/me/phone/send", { phone: "0812 7300 0001" })).status, 401, "harus masuk");
+
+  // nomor yang sudah dipakai akun WhatsApp lain ditolak
+  await login("0812 7300 0002", "Pemilik Nomor");
+  assert.equal((await G.call("POST", "/api/me/phone/send", { phone: "0812 7300 0002" })).status, 409);
+  assert.equal((await G.call("POST", "/api/me/phone/send", { phone: "123" })).status, 400);
+
+  const sent = await G.call("POST", "/api/me/phone/send", { phone: "0812 7300 0001" });
+  assert.equal(sent.status, 200);
+  const wrong = sent.body.dev_code === "000000" ? "111111" : "000000";
+  assert.equal((await G.call("POST", "/api/me/phone/verify", { phone: "0812 7300 0001", code: wrong })).status, 400);
+  const ok = await G.call("POST", "/api/me/phone/verify", { phone: "0812 7300 0001", code: sent.body.dev_code });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  assert.equal(ok.body.user.id, gid, "akun yang sama");
+  assert.match(ok.body.user.card.code, /^TM-\d{6}$/, "kartu langsung jadi");
+  assert.equal(ok.body.user.provider, "google");
+  assert.equal((await G.call("POST", "/api/me/phone/send", { phone: "0812 7300 0003" })).status, 400, "sudah terhubung");
+
+  // masuk lewat WhatsApp dengan nomor itu = akun Google yang sama, kartu tetap
+  await s.otps.deleteOne({ _id: "6281273000001" }); // lewati jeda 1 menit antarkode untuk nomor yang sama
+  const W = await login("0812 7300 0001");
+  const me = (await W.call("GET", "/api/auth/me")).body.user;
+  assert.equal(me.id, gid);
+  assert.equal(me.card.code, ok.body.user.card.code);
+  assert.equal(me.name, "Gina Google");
+
+  // kartu bisa dicek siapa saja
+  const chk = await client().call("GET", "/api/cards/" + me.card.token);
+  assert.deepEqual([chk.body.status, chk.body.name], ["aktif", "Gina Google"]);
 });
