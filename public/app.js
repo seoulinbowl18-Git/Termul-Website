@@ -372,7 +372,7 @@ function renderAuth(step, ctx = {}) {
   clearInterval(resendTimer);
   if (step === "choose") {
     body.innerHTML = `<div class="auth__flag" aria-hidden="true"></div>
-      <h2 class="sheet__title" id="authTitle">Gabung posko</h2>
+      <h2 class="sheet__title" id="authTitle">Gabung Ternak Mulyono</h2>
       <p>Satu akun untuk posting, mendukung, dan membagikan kiriman sesama Termul.</p>
       <div class="auth__stack">
         ${LOGIN.google ? `<button class="btn btn--google btn--block" data-auth="google">${$(".btn--google svg").outerHTML}Lanjut dengan Google</button>` : ""}
